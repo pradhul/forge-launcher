@@ -24,9 +24,18 @@ object DrawerWindowLogic {
 
     fun shouldRefreshBackdropOnOpen(): Boolean = false
 
-    fun shouldHideHomeChrome(drawerOpen: Boolean): Boolean = drawerOpen
+    fun shouldHideHomeChrome(drawerOpen: Boolean, hasBitmapBackdrop: Boolean = false): Boolean {
+        return drawerOpen && !hasBitmapBackdrop
+    }
 
-    fun shouldApplyActivityBlur(drawerOpen: Boolean, percent: Int): Boolean {
+    fun shouldApplyActivityBlur(
+        drawerOpen: Boolean,
+        percent: Int,
+        hasBitmapBackdrop: Boolean = false
+    ): Boolean {
+        // A cached wallpaper bitmap is the stable drawer backdrop. Toggling
+        // FLAG_BLUR_BEHIND on open fights that layer and flutters on Pixel.
+        if (hasBitmapBackdrop) return false
         return drawerOpen && percent > 0
     }
 

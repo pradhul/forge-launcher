@@ -47,6 +47,7 @@ class DrawerWindowLogicTest {
     fun homeChromeHidesWhileDrawerOpen() {
         assertThat(DrawerWindowLogic.shouldHideHomeChrome(true)).isTrue()
         assertThat(DrawerWindowLogic.shouldHideHomeChrome(false)).isFalse()
+        assertThat(DrawerWindowLogic.shouldHideHomeChrome(true, hasBitmapBackdrop = true)).isFalse()
         assertThat(DrawerWindowLogic.homeChromeVisibility(true)).isEqualTo(View.VISIBLE)
         assertThat(DrawerWindowLogic.homeChromeVisibility(false)).isEqualTo(View.INVISIBLE)
     }
@@ -56,6 +57,12 @@ class DrawerWindowLogicTest {
         assertThat(DrawerWindowLogic.shouldApplyActivityBlur(true, 50)).isTrue()
         assertThat(DrawerWindowLogic.shouldApplyActivityBlur(true, 0)).isFalse()
         assertThat(DrawerWindowLogic.shouldApplyActivityBlur(false, 80)).isFalse()
+        assertThat(
+            DrawerWindowLogic.shouldApplyActivityBlur(true, 50, hasBitmapBackdrop = true)
+        ).isFalse()
+        assertThat(
+            DrawerWindowLogic.shouldApplyActivityBlur(true, 50, hasBitmapBackdrop = false)
+        ).isTrue()
     }
 
     @Test

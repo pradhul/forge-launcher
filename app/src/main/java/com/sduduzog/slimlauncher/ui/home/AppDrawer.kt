@@ -13,7 +13,6 @@ import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTapGestures
 import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.foundation.layout.offset
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -57,6 +56,7 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -76,9 +76,13 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
+import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
@@ -116,7 +120,14 @@ fun AppDrawerOverlay(
             )
         )
     }
-    val bitmap = state.backdrop
+    var heldBackdrop by remember { mutableStateOf(state.backdrop) }
+    val animating = DrawerBlurLogic.isBackdropAnimating(progress.value)
+    val bitmap = DrawerBlurLogic.pickStableBackdrop(
+        incoming = state.backdrop,
+        held = heldBackdrop,
+        animating = animating
+    )
+    SideEffect { heldBackdrop = bitmap }
     val backdropImage = remember(bitmap) { bitmap?.asImageBitmap() }
     val mode = remember(state.crossWindowBlur, bitmap != null) {
         DrawerBlurLogic.backdropMode(
@@ -196,6 +207,29 @@ fun AppDrawer(
     var rootOrigin by remember { mutableStateOf(Offset.Zero) }
     val gridState = rememberLazyGridState()
     val keyboard = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
+    val hostView = LocalView.current
+    var imeDismissedOnScroll by remember { mutableStateOf(false) }
+    LaunchedEffect(visible) {
+        if (visible) imeDismissedOnScroll = false
+    }
+    val queryForScroll = rememberUpdatedState(state.query)
+    val dismissImeOnScroll = rememberUpdatedState {
+        if (!AppDrawerLogic.shouldDismissKeyboardOnScroll(queryForScroll.value, scrollStarted = true)) {
+            return@rememberUpdatedState
+        }
+        imeDismissedOnScroll = true
+        focusManager.clearFocus(force = true)
+        keyboard?.hide()
+        DrawerIme.hide(hostView)
+    }
+    LaunchedEffect(gridState) {
+        snapshotFlow { gridState.isScrollInProgress }
+            .distinctUntilChanged()
+            .collect { scrolling ->
+                if (scrolling) dismissImeOnScroll.value()
+            }
+    }
     val launchApp: (App) -> Unit = { app ->
         keyboard?.hide()
         onLaunch(app)
@@ -241,6 +275,7 @@ fun AppDrawer(
     val noTopOverscroll = remember(gridState) {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (available != Offset.Zero) dismissImeOnScroll.value()
                 return if (available.y > 0 && !gridState.canScrollBackward) Offset(0f, available.y) else Offset.Zero
             }
         }
@@ -351,6 +386,7 @@ fun AppDrawer(
         DrawerSearchField(
             visible = visible,
             state = state,
+            imeSuppressed = imeDismissedOnScroll,
             onQueryChange = onQueryChange,
             onLaunch = launchApp
         )
@@ -378,11 +414,13 @@ fun AppDrawer(
 private fun DrawerSearchField(
     visible: Boolean,
     state: AppDrawerUiState,
+    imeSuppressed: Boolean,
     onQueryChange: (String) -> Unit,
     onLaunch: (App) -> Unit
 ) {
     val keyboard = LocalSoftwareKeyboardController.current
     val focusRequester = remember { FocusRequester() }
+    val imeSuppressedState = rememberUpdatedState(imeSuppressed)
     val onBackground = state.theme.onBackground
     val container = Color(DrawerSearchStyle.containerColor(state.theme.background, state.theme.accent))
     val text = Color(DrawerSearchStyle.textColor(onBackground))
@@ -398,6 +436,7 @@ private fun DrawerSearchField(
             return@LaunchedEffect
         }
         delay(DrawerMotionLogic.ANIM_MS.toLong())
+        if (imeSuppressedState.value) return@LaunchedEffect
         if (!DrawerWindowLogic.shouldRequestIme(
                 settingOn = state.openKeyboardOnOpen,
                 drawerVisible = visible,

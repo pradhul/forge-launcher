@@ -1,5 +1,6 @@
 package com.sduduzog.slimlauncher.wallpaper
 
+import android.graphics.Bitmap
 import kotlin.math.roundToInt
 
 /**
@@ -108,6 +109,23 @@ object DrawerBlurLogic {
         // FLAG_BLUR_BEHIND is still a no-op (emulator / battery saver).
         return mode != BackdropMode.COLOR_SCRIM || hasBitmap
     }
+
+    /**
+     * Keep the last prepared wallpaper while the incoming snapshot is null
+     * or while the open/close animation is running, so Compose never swaps
+     * between unblurred, missing, and blurred layers mid-fade.
+     */
+    fun pickStableBackdrop(
+        incoming: Bitmap?,
+        held: Bitmap?,
+        animating: Boolean
+    ): Bitmap? {
+        if (incoming == null) return held
+        if (held == null || !animating) return incoming
+        return held
+    }
+
+    fun isBackdropAnimating(progress: Float): Boolean = progress > 0f && progress < 1f
 }
 
 object DrawerMotionLogic {

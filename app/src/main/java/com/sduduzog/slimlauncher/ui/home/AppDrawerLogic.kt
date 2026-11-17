@@ -44,6 +44,14 @@ object AppDrawerLogic {
         return openKeyboardOnDrawer && drawerVisible
     }
 
+    /**
+     * Hide the IME as soon as the app list starts scrolling, but only when
+     * the user has not typed a search. A non-blank query keeps the keyboard.
+     */
+    fun shouldDismissKeyboardOnScroll(query: String, scrollStarted: Boolean): Boolean {
+        return scrollStarted && query.isBlank()
+    }
+
     const val SEARCH_DEBOUNCE_MS = 80L
     const val CATALOG_STALE_MS = 15_000L
 }

@@ -132,6 +132,19 @@ class DrawerBlurLogicTest {
     }
 
     @Test
+    fun stableBackdropHoldsLastBitmapDuringOpenAnimation() {
+        val first = android.graphics.Bitmap.createBitmap(4, 4, android.graphics.Bitmap.Config.ARGB_8888)
+        val second = android.graphics.Bitmap.createBitmap(4, 4, android.graphics.Bitmap.Config.ARGB_8888)
+        assertThat(DrawerBlurLogic.pickStableBackdrop(first, null, animating = false)).isSameInstanceAs(first)
+        assertThat(DrawerBlurLogic.pickStableBackdrop(null, first, animating = true)).isSameInstanceAs(first)
+        assertThat(DrawerBlurLogic.pickStableBackdrop(second, first, animating = true)).isSameInstanceAs(first)
+        assertThat(DrawerBlurLogic.pickStableBackdrop(second, first, animating = false)).isSameInstanceAs(second)
+        assertThat(DrawerBlurLogic.isBackdropAnimating(0f)).isFalse()
+        assertThat(DrawerBlurLogic.isBackdropAnimating(1f)).isFalse()
+        assertThat(DrawerBlurLogic.isBackdropAnimating(0.4f)).isTrue()
+    }
+
+    @Test
     fun wallpaperColorsScrimIsStrongerThanTint() {
         assertThat(DrawerBlurLogic.fallbackScrimAlpha(0))
             .isGreaterThan(DrawerBlurLogic.tintAlpha(0))

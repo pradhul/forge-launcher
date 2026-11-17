@@ -169,6 +169,7 @@ class HomeFragment : BaseFragment(), OnLaunchAppListener {
     private fun setupDrawerOverlay() {
         val overlay = binding!!.homeFragmentDrawer
         overlay.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+        overlay.setLayerType(View.LAYER_TYPE_HARDWARE, null)
         overlay.setContent {
             val state by drawerViewModel.ui.collectAsStateWithLifecycle()
             ForgeTheme(theme = state.theme, drawerScrim = true) {
@@ -734,9 +735,10 @@ class HomeFragment : BaseFragment(), OnLaunchAppListener {
         homePopup = null
         cancelCloseDrawer()
         val overlay = binding?.homeFragmentDrawer ?: return
-        overlay.setLayerType(View.LAYER_TYPE_HARDWARE, null)
         overlay.visibility = DrawerWindowLogic.overlayVisibility(true)
-        setHomeChromeVisible(false)
+        if (DrawerWindowLogic.shouldHideHomeChrome(true, drawerViewModel.ui.value.backdrop != null)) {
+            setHomeChromeVisible(false)
+        }
         drawerOpen = true
         android.util.Log.i(
             DrawerIme.TAG,
@@ -748,7 +750,7 @@ class HomeFragment : BaseFragment(), OnLaunchAppListener {
     private fun closeDrawer() {
         if (!drawerOpen) return
         drawerOpen = false
-        syncWindowBlur()
+        setHomeChromeVisible(true)
         swallowOverflowClicks()
         drawerViewModel.onQueryChange("")
         val overlay = binding?.homeFragmentDrawer
@@ -760,6 +762,7 @@ class HomeFragment : BaseFragment(), OnLaunchAppListener {
             if (!DrawerWindowLogic.overlayViewVisible(drawerOpen, closeAnimationPending = false)) {
                 overlay?.visibility = DrawerWindowLogic.overlayVisibility(false)
                 setHomeChromeVisible(true)
+                syncWindowBlur()
             }
         }
         closeDrawerAction = action
@@ -804,7 +807,8 @@ class HomeFragment : BaseFragment(), OnLaunchAppListener {
         val window = activity?.window ?: return
         val percent = if (DrawerWindowLogic.shouldApplyActivityBlur(
                 drawerOpen || widgetsOpen,
-                iconPreferences.drawerBlurPercent
+                iconPreferences.drawerBlurPercent,
+                hasBitmapBackdrop = drawerViewModel.ui.value.backdrop != null
             )
         ) {
             iconPreferences.drawerBlurPercent

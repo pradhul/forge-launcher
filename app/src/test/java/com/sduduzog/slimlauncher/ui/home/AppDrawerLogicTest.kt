@@ -68,6 +68,15 @@ class AppDrawerLogicTest {
     }
 
     @Test
+    fun scrollDismissesKeyboardOnlyWhenQueryIsEmpty() {
+        assertThat(AppDrawerLogic.shouldDismissKeyboardOnScroll("", scrollStarted = true)).isTrue()
+        assertThat(AppDrawerLogic.shouldDismissKeyboardOnScroll("   ", scrollStarted = true)).isTrue()
+        assertThat(AppDrawerLogic.shouldDismissKeyboardOnScroll("chrome", scrollStarted = true)).isFalse()
+        assertThat(AppDrawerLogic.shouldDismissKeyboardOnScroll("", scrollStarted = false)).isFalse()
+        assertThat(AppDrawerLogic.shouldDismissKeyboardOnScroll("chrome", scrollStarted = false)).isFalse()
+    }
+
+    @Test
     fun gridKeysStayUniqueWhenPackageHasTwoLaunchers() {
         val apps = listOf(
             App("Google", "com.google.android.googlequicksearchbox", "SearchActivity", 0L),
