@@ -38,6 +38,9 @@ data class WeekStats(
     val points: Int?,
     val rangeLabel: String,
     val lastRangeLabel: String,
+    val headline: String,
+    val comparisonLabel: String?,
+    val weeksAgo: Int,
     val currentStreak: Int,
     val bestStreak: Int,
     val rows: List<HabitWeekRow>
@@ -60,19 +63,34 @@ data class DayDot(
 enum class DotState { FUTURE, EMPTY, MISSED, DONE, TODAY_DONE, TODAY_MISSED }
 
 data class MonthStats(
+    val percent: Int?,
+    val rangeLabel: String,
+    val headline: String,
     val title: String,
     val year: Int,
     val month: Int,
-    val leadingBlanks: Int,
-    val days: List<MonthDay>
+    val currentStreak: Int,
+    val bestStreak: Int,
+    val habitScale: Int,
+    val days: List<MonthBarDay>,
+    val byHabit: List<MonthHabitStat>
 )
 
-data class MonthDay(
+data class MonthBarDay(
     val date: String,
     val dayOfMonth: Int,
-    val ratio: Double?,
+    val done: Int,
+    val existing: Int,
     val future: Boolean,
     val today: Boolean
+)
+
+data class MonthHabitStat(
+    val id: String,
+    val emoji: String,
+    val name: String,
+    val done: Int,
+    val total: Int
 )
 
 data class TodayView(

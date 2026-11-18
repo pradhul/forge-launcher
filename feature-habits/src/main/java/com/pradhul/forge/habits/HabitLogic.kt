@@ -7,7 +7,8 @@ import kotlin.math.roundToInt
 
 object HabitLogic {
     const val NAME_MAX = 40
-    const val VERSION = "1.1.0"
+    const val VERSION = "1.2.0"
+    const val WEEK_PAGE_COUNT = 4
 
     val EMOJIS = listOf(
         "💧", "📖", "🏋️", "🧘", "🍬", "🚶",
@@ -140,32 +141,75 @@ object HabitLogic {
         return best
     }
 
-    fun weekStats(
+    fun weekPages(
         snapshot: HabitSnapshot,
         today: String,
         zone: TimeZone = TimeZone.getDefault(),
         locale: Locale = Locale.getDefault()
+    ): List<WeekStats> {
+        return (0 until WEEK_PAGE_COUNT).map { weeksAgo ->
+            weekStats(snapshot, today, zone, locale, weeksAgo)
+        }
+    }
+
+    fun weekStats(
+        snapshot: HabitSnapshot,
+        today: String,
+        zone: TimeZone = TimeZone.getDefault(),
+        locale: Locale = Locale.getDefault(),
+        weeksAgo: Int = 0
     ): WeekStats {
-        val monday = mondayOf(today, zone)
+        val offset = weeksAgo.coerceIn(0, WEEK_PAGE_COUNT - 1)
+        val thisMonday = mondayOf(today, zone)
+        val monday = addDays(thisMonday, -7 * offset, zone)
         val sunday = addDays(monday, 6, zone)
-        val lastMonday = addDays(monday, -7, zone)
-        val lastSunday = addDays(monday, -1, zone)
-        val percent = periodPercent(snapshot, monday, today, zone)
-        val lastPercent = periodPercent(snapshot, lastMonday, lastSunday, zone)
+        val end = if (offset == 0) minOf(today, sunday) else sunday
+        val prevMonday = addDays(monday, -7, zone)
+        val prevSunday = addDays(monday, -1, zone)
+        val percent = periodPercent(snapshot, monday, end, zone)
+        val lastPercent = periodPercent(snapshot, prevMonday, prevSunday, zone)
         val points = if (percent != null && lastPercent != null) percent - lastPercent else null
-        val rows = snapshot.activeHabits().map { habit ->
+        val rows = habitsInWeek(snapshot, monday, sunday, zone).map { habit ->
             habitWeekRow(snapshot, habit, monday, today, zone)
         }
+        val range = rangeLabel(monday, end, zone, locale)
         return WeekStats(
             percent = percent,
             lastPercent = lastPercent,
             points = points,
-            rangeLabel = rangeLabel(monday, minOf(today, sunday), zone, locale),
-            lastRangeLabel = rangeLabel(lastMonday, lastSunday, zone, locale),
+            rangeLabel = range,
+            lastRangeLabel = rangeLabel(prevMonday, prevSunday, zone, locale),
+            headline = weekHeadline(offset, range),
+            comparisonLabel = weekComparisonLabel(offset, lastPercent),
+            weeksAgo = offset,
             currentStreak = currentStreak(snapshot, today, zone),
             bestStreak = bestStreak(snapshot, today, zone),
             rows = rows
         )
+    }
+
+    fun weekHeadline(weeksAgo: Int, rangeLabel: String): String = when (weeksAgo) {
+        0 -> "This week · $rangeLabel"
+        1 -> "Last week · $rangeLabel"
+        2 -> "2 weeks ago · $rangeLabel"
+        else -> "3 weeks ago · $rangeLabel"
+    }
+
+    fun weekComparisonLabel(weeksAgo: Int, lastPercent: Int?): String? {
+        if (lastPercent == null) return null
+        return if (weeksAgo == 0) "vs $lastPercent% last week" else "vs $lastPercent% previous week"
+    }
+
+    fun habitsInWeek(
+        snapshot: HabitSnapshot,
+        monday: String,
+        sunday: String,
+        zone: TimeZone
+    ): List<Habit> {
+        val days = daysInclusive(monday, sunday, zone)
+        return snapshot.habits
+            .filter { habit -> days.any { habit.existsOn(it) } }
+            .sortedBy { it.order }
     }
 
     fun habitWeekRow(
@@ -178,11 +222,11 @@ object HabitLogic {
         val dots = (0..6).map { offset ->
             val date = addDays(monday, offset, zone)
             val exists = habit.existsOn(date)
-            val future = date > today
             val isToday = date == today
             val done = exists && snapshot.isDone(habit.id, date)
             val state = when {
-                future || !exists -> DotState.FUTURE
+                !exists -> DotState.EMPTY
+                date > today -> DotState.FUTURE
                 isToday && done -> DotState.TODAY_DONE
                 isToday -> DotState.TODAY_MISSED
                 done -> DotState.DONE
@@ -207,28 +251,82 @@ object HabitLogic {
         val month = cal.get(Calendar.MONTH)
         cal.set(Calendar.DAY_OF_MONTH, 1)
         val first = formatDay(cal.timeInMillis, zone)
-        val leading = weekdayMondayFirst(first, zone)
         val lastDay = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
         val days = (1..lastDay).map { day ->
             val date = String.format(Locale.US, "%04d-%02d-%02d", year, month + 1, day)
-            MonthDay(
+            val existing = snapshot.existingOn(date)
+            val future = date > today
+            MonthBarDay(
                 date = date,
                 dayOfMonth = day,
-                ratio = if (date > today) null else dayRatio(snapshot, date),
-                future = date > today,
+                done = if (future) 0 else existing.count { snapshot.isDone(it.id, date) },
+                existing = existing.size,
+                future = future,
                 today = date == today
             )
         }
         val titleFmt = java.text.SimpleDateFormat("MMMM yyyy", locale)
         titleFmt.timeZone = zone
         cal.set(Calendar.DAY_OF_MONTH, 1)
+        val title = titleFmt.format(cal.time)
+        val rangeEnd = minOf(today, String.format(Locale.US, "%04d-%02d-%02d", year, month + 1, lastDay))
+        val byHabit = snapshot.activeHabits().map { habit ->
+            monthHabitStat(snapshot, habit, first, today, zone)
+        }
+        val habitScale = maxOf(
+            1,
+            snapshot.activeHabits().size,
+            days.maxOfOrNull { it.existing } ?: 0
+        )
         return MonthStats(
-            title = "${titleFmt.format(cal.time)} · Month view",
+            percent = periodPercent(snapshot, first, minOf(today, rangeEnd), zone),
+            rangeLabel = rangeLabel(first, minOf(today, rangeEnd), zone, locale),
+            headline = "This month · ${rangeLabel(first, minOf(today, rangeEnd), zone, locale)}",
+            title = title,
             year = year,
             month = month + 1,
-            leadingBlanks = leading,
-            days = days
+            currentStreak = currentStreak(snapshot, today, zone),
+            bestStreak = bestStreak(snapshot, today, zone),
+            habitScale = habitScale,
+            days = days,
+            byHabit = byHabit
         )
+    }
+
+    fun monthHabitStat(
+        snapshot: HabitSnapshot,
+        habit: Habit,
+        monthFirst: String,
+        today: String,
+        zone: TimeZone
+    ): MonthHabitStat {
+        val lastAlive = habit.deletedOn?.let { addDays(it, -1, zone) } ?: today
+        val start = maxOf(habit.createdOn, monthFirst)
+        val end = minOf(today, lastAlive)
+        val days = if (start > end) emptyList() else {
+            daysInclusive(start, end, zone).filter { habit.existsOn(it) }
+        }
+        return MonthHabitStat(
+            id = habit.id,
+            emoji = habit.emoji,
+            name = habit.name,
+            done = days.count { snapshot.isDone(habit.id, it) },
+            total = days.size
+        )
+    }
+
+    fun monthAxisDays(lastDay: Int): List<Int> {
+        val marks = listOf(1, 5, 10, 15, 20, 25, 30).filter { it < lastDay }
+        return (marks + lastDay).distinct().sorted()
+    }
+
+    fun yAxisTicks(max: Int): List<Int> {
+        val top = max.coerceAtLeast(0)
+        if (top <= 5) return (0..top).toList()
+        val step = if (top <= 10) 2 else 5
+        val ticks = (0..top step step).toMutableList()
+        if (ticks.last() != top) ticks += top
+        return ticks
     }
 
     fun todayView(

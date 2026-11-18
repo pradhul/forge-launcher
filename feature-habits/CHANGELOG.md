@@ -1,6 +1,13 @@
 # Forge Habits
 
-Versioned independently of the launcher. Current: **1.1.0** (`BuildConfig.HABITS_VERSION`).
+Versioned independently of the launcher. Current: **1.2.0** (`BuildConfig.HABITS_VERSION`).
+
+## 1.2.0
+
+Statistics redesign.
+
+- **Week:** One column grid so day letters sit over their circles and `%` over the per-habit values. Names wrap to two lines. Swipe (or tap chevrons) across the current week plus three previous weeks; date line, `%`, comparison chip and grid follow the selected week. Streaks stay global. Circles: filled = done, hollow = missed, bright ring = today, faded = future or days the habit did not exist.
+- **Month:** Heatmap replaced with a summary card, a bar chart of habits done each day, and a per-habit done/total list for days so far this month (or since the habit was added). Deleted habits stay out of that list.
 
 ## 1.1.0
 

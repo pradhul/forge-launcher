@@ -17,7 +17,7 @@ android {
         minSdk = 23
         targetSdk = 36
         versionName = "1.0.0"
-        versionCode = 88
+        versionCode = 89
         vectorDrawables { useSupportLibrary = true }
         ndk {
             abiFilters += ((project.findProperty("forgeAbi") as? String)?.takeIf { it.isNotBlank() }

@@ -129,9 +129,9 @@ class HabitsImeTest {
 @Config(sdk = [34])
 class HabitsVersionTest {
     @Test
-    fun versionIs110() {
-        assertThat(Habits.VERSION).isEqualTo("1.1.0")
-        assertThat(BuildConfig.HABITS_VERSION).isEqualTo("1.1.0")
-        assertThat(HabitLogic.VERSION).isEqualTo("1.1.0")
+    fun versionIs120() {
+        assertThat(Habits.VERSION).isEqualTo("1.2.0")
+        assertThat(BuildConfig.HABITS_VERSION).isEqualTo("1.2.0")
+        assertThat(HabitLogic.VERSION).isEqualTo("1.2.0")
     }
 }

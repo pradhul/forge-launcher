@@ -76,7 +76,7 @@ class HabitLogicTest {
         assertThat(snap.existingOn("2026-11-11").map { it.id }).containsExactly("w")
         val row = HabitLogic.habitWeekRow(snap, late, "2026-11-09", "2026-11-12", ist)
         assertThat(row.dots.take(3).map { it.state }).containsExactly(
-            DotState.FUTURE, DotState.FUTURE, DotState.FUTURE
+            DotState.EMPTY, DotState.EMPTY, DotState.EMPTY
         )
         assertThat(row.percent).isEqualTo(100)
     }
@@ -99,7 +99,10 @@ class HabitLogicTest {
         assertThat(HabitLogic.dayRatio(snap, "2026-11-13")).isWithin(0.001).of(1.0)
         assertThat(snap.activeHabits().map { it.id }).containsExactly("w")
         val week = HabitLogic.weekStats(snap, "2026-11-14", ist)
-        assertThat(week.rows.map { it.id }).containsExactly("w")
+        assertThat(week.rows.map { it.id }).containsExactly("w", "s").inOrder()
+        val sugarRow = week.rows.first { it.id == "s" }
+        assertThat(sugarRow.dots[4].state).isEqualTo(DotState.EMPTY) // Fri 13 = deletedOn
+        assertThat(sugarRow.dots[3].date).isEqualTo("2026-11-12")
     }
 
     @Test
@@ -154,21 +157,21 @@ class HabitLogicTest {
     }
 
     @Test
-    fun monthHeatmapRatiosAndFutureGrey() {
+    fun monthBarsCountDoneAndHideFuture() {
         val h = habit("w", "Water", "2026-11-01")
         val checks = (1..10).map { HabitCheck("w", "2026-11-%02d".format(it)) }.toSet()
         val snap = HabitSnapshot(listOf(h), checks)
         val month = HabitLogic.monthStats(snap, "2026-11-14", ist, Locale.US)
         assertThat(month.month).isEqualTo(11)
         assertThat(month.year).isEqualTo(2026)
-        assertThat(month.leadingBlanks).isEqualTo(6) // 1 Nov 2026 is Sunday, Monday-first
         assertThat(month.days).hasSize(30)
-        assertThat(month.days[0].ratio).isWithin(0.001).of(1.0)
-        assertThat(month.days[10].ratio).isWithin(0.001).of(0.0) // 11 Nov not done
+        assertThat(month.days[0].done).isEqualTo(1)
+        assertThat(month.days[10].done).isEqualTo(0) // 11 Nov not done
         assertThat(month.days[13].today).isTrue()
         assertThat(month.days[14].future).isTrue()
-        assertThat(month.days[14].ratio).isNull()
+        assertThat(month.days[14].done).isEqualTo(0)
         assertThat(month.title).contains("November")
+        assertThat(month.headline).contains("This month")
     }
 
     @Test

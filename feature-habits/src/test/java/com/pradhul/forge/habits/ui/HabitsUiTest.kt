@@ -39,8 +39,8 @@ class HabitsUiTest {
 
     @Test
     fun versionIsIndependentOfLauncher() {
-        assertThat(Habits.VERSION).isEqualTo("1.1.0")
-        assertThat(BuildConfig.HABITS_VERSION).isEqualTo("1.1.0")
+        assertThat(Habits.VERSION).isEqualTo("1.2.0")
+        assertThat(BuildConfig.HABITS_VERSION).isEqualTo("1.2.0")
     }
 
     @Test
@@ -100,5 +100,32 @@ class HabitsUiTest {
         assertThat(repo.snapshot().isDone(water.id, "2026-11-14")).isTrue()
         compose.onNodeWithText("Open ›").performClick()
         assertThat(opened).isTrue()
+    }
+
+    @Test
+    fun statsWeekPagerAndMonthBars() {
+        val repo = repo()
+        repo.add("Drink water", "💧")
+        compose.setContent {
+            HabitsApp(palette = HabitPalette.FALLBACK, repo = repo, onClose = {})
+        }
+        compose.onNodeWithText("Stats").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("This week", substring = true).assertExists()
+        compose.onNodeWithText("Swipe for earlier weeks · up to 3 weeks back").assertExists()
+        compose.onNodeWithText("Current streak").assertExists()
+        compose.onNodeWithText("Best streak").assertExists()
+        compose.onNodeWithContentDescription("Later week").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Earlier week").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Last week", substring = true).assertExists()
+
+        compose.onNodeWithText("Month").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("This month ·", substring = true).assertExists()
+        compose.onNodeWithText("Habits done each day").assertExists()
+        compose.onNodeWithText("This month, by habit").assertExists()
+        compose.onNodeWithText("Totals are days so far this month, or days since the habit was added.")
+            .assertExists()
     }
 }
