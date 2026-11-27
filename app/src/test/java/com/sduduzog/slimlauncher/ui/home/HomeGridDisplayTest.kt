@@ -58,4 +58,20 @@ class HomeGridDisplayTest {
         assertThat(HomeGridLogic.displaySlots(repository.getAppsSync()).filterIsInstance<HomeSlot.App>())
             .hasSize(2)
     }
+
+    @Test
+    fun removingAnIconLeavesItsCellEmptyAndOthersInPlace() {
+        repository.add(HomeApp("A", "pkg.a", "Main", 0, null, 0L))
+        repository.add(HomeApp("B", "pkg.b", "Main", 1, null, 0L))
+        repository.add(HomeApp("C", "pkg.c", "Main", 6, null, 0L))
+        repository.remove(repository.getAppsSync().first { it.packageName == "pkg.b" })
+        val left = repository.getAppsSync()
+        assertThat(left.associate { it.packageName to it.sortingIndex })
+            .containsExactly("pkg.a", 0, "pkg.c", 6)
+        assertThat(HomeGridLogic.firstFreeCell(left)).isEqualTo(1)
+        val names = HomeGridLogic.displaySlots(left).map {
+            (it as? HomeSlot.App)?.app?.appName ?: "_"
+        }
+        assertThat(names).containsExactly("_", "_", "C", "_", "A", "_", "_", "_").inOrder()
+    }
 }

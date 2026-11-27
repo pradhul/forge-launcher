@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Must match HomeGridLogic.ROW_DP: the home grid counts rows with it. -->
+    <dimen name="home_row_height">96dp</dimen>
 
 </resources>

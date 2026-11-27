@@ -2,6 +2,7 @@ package com.sduduzog.slimlauncher.ui.home
 
 import android.view.View
 import com.google.common.truth.Truth.assertThat
+import com.sduduzog.slimlauncher.wallpaper.DrawerBlurLogic
 import org.junit.Test
 
 class DrawerWindowLogicTest {
@@ -47,22 +48,30 @@ class DrawerWindowLogicTest {
     fun homeChromeHidesWhileDrawerOpen() {
         assertThat(DrawerWindowLogic.shouldHideHomeChrome(true)).isTrue()
         assertThat(DrawerWindowLogic.shouldHideHomeChrome(false)).isFalse()
-        assertThat(DrawerWindowLogic.shouldHideHomeChrome(true, hasBitmapBackdrop = true)).isFalse()
+        assertThat(
+            DrawerWindowLogic.shouldHideHomeChrome(true, DrawerBlurLogic.BackdropMode.BITMAP)
+        ).isFalse()
+        assertThat(
+            DrawerWindowLogic.shouldHideHomeChrome(true, DrawerBlurLogic.BackdropMode.LIVE_WINDOW)
+        ).isTrue()
         assertThat(DrawerWindowLogic.homeChromeVisibility(true)).isEqualTo(View.VISIBLE)
         assertThat(DrawerWindowLogic.homeChromeVisibility(false)).isEqualTo(View.INVISIBLE)
     }
 
     @Test
-    fun activityBlurOnlyWhileOpenAndSliderAboveZero() {
-        assertThat(DrawerWindowLogic.shouldApplyActivityBlur(true, 50)).isTrue()
-        assertThat(DrawerWindowLogic.shouldApplyActivityBlur(true, 0)).isFalse()
-        assertThat(DrawerWindowLogic.shouldApplyActivityBlur(false, 80)).isFalse()
-        assertThat(
-            DrawerWindowLogic.shouldApplyActivityBlur(true, 50, hasBitmapBackdrop = true)
-        ).isFalse()
-        assertThat(
-            DrawerWindowLogic.shouldApplyActivityBlur(true, 50, hasBitmapBackdrop = false)
-        ).isTrue()
+    fun windowBlurOnlyWhileOpenInLiveModeAndSliderAboveZero() {
+        val live = DrawerBlurLogic.BackdropMode.LIVE_WINDOW
+        val bitmap = DrawerBlurLogic.BackdropMode.BITMAP
+        val scrim = DrawerBlurLogic.BackdropMode.COLOR_SCRIM
+        assertThat(DrawerWindowLogic.windowBlurPercent(true, live, false, scrim, 50)).isEqualTo(50)
+        assertThat(DrawerWindowLogic.windowBlurPercent(true, live, false, scrim, 0)).isEqualTo(0)
+        // Home at rest: never blurred, whatever the last open latched.
+        assertThat(DrawerWindowLogic.windowBlurPercent(false, live, false, live, 80)).isEqualTo(0)
+        // A prepared bitmap is the only backdrop: no window blur on top.
+        assertThat(DrawerWindowLogic.windowBlurPercent(true, bitmap, false, scrim, 50)).isEqualTo(0)
+        assertThat(DrawerWindowLogic.windowBlurPercent(true, scrim, false, scrim, 50)).isEqualTo(0)
+        assertThat(DrawerWindowLogic.windowBlurPercent(false, scrim, true, live, 40)).isEqualTo(40)
+        assertThat(DrawerWindowLogic.windowBlurPercent(true, live, false, scrim, 150)).isEqualTo(100)
     }
 
     @Test

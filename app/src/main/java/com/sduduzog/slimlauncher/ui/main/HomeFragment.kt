@@ -51,6 +51,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.content.ContextCompat
 import androidx.core.view.GestureDetectorCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updateLayoutParams
+import androidx.core.view.updatePadding
 import androidx.core.view.isVisible
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
@@ -69,6 +73,7 @@ import com.sduduzog.slimlauncher.models.MainViewModel
 import com.sduduzog.slimlauncher.ui.home.AppDrawerOverlay
 import com.sduduzog.slimlauncher.ui.home.AppDrawerViewModel
 import com.sduduzog.slimlauncher.ui.icons.ForgeTheme
+import com.sduduzog.slimlauncher.wallpaper.DrawerBlurLogic
 import com.sduduzog.slimlauncher.wallpaper.DrawerBlurWindow
 import com.sduduzog.slimlauncher.wallpaper.DrawerMotionLogic
 import com.sduduzog.slimlauncher.wallpaper.WallpaperThemeLogic
@@ -90,6 +95,10 @@ class HomeFragment : BaseFragment(), OnLaunchAppListener {
     private val drawerViewModel: AppDrawerViewModel by viewModels()
     private lateinit var adapter: HomeAdapter
     private var drawerOpen by mutableStateOf(false)
+    /** Backdrop for the current/last drawer open; latched in openDrawer(). */
+    private var drawerMode by mutableStateOf(DrawerBlurLogic.BackdropMode.COLOR_SCRIM)
+    /** Backdrop for the current widgets page open; latched in openWidgets(). */
+    private var widgetsMode = DrawerBlurLogic.BackdropMode.COLOR_SCRIM
     private var homeApps: List<HomeApp> = emptyList()
     private var closeDrawerAction: Runnable? = null
 
@@ -143,9 +152,15 @@ class HomeFragment : BaseFragment(), OnLaunchAppListener {
             .coerceAtLeast(rowPx)
         adapter.setViewportRows(HomeGridLogic.viewportRows(approxGrid, rowPx))
         binding!!.homeFragmentList.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
-            val measuredRow = (HomeGridLogic.ROW_DP * v.resources.displayMetrics.density).toInt()
-            adapter.setViewportRows(HomeGridLogic.viewportRows(v.height, measuredRow))
+            val measuredRow = v.resources.getDimensionPixelSize(R.dimen.home_row_height)
+            val content = v.height - v.paddingBottom
+            // Rows are exactly home_row_height tall; push the leftover above
+            // the top row so the bottom row sits on the bottom edge.
+            val top = HomeGridLogic.bottomAnchorPadding(content, measuredRow)
+            if (v.paddingTop != top) v.post { v.updatePadding(top = top) }
+            adapter.setViewportRows(HomeGridLogic.viewportRows(content, measuredRow))
         }
+        applyNavigationInsets()
         viewModel.apps.observe(viewLifecycleOwner) { list ->
             homeApps = list.orEmpty()
             adapter.setItems(homeApps)
@@ -166,6 +181,24 @@ class HomeFragment : BaseFragment(), OnLaunchAppListener {
         return binding!!.root
     }
 
+    /**
+     * The launcher draws edge-to-edge (targetSdk 36). Keep the drawer handle
+     * (and so the bottom row above it) clear of a 3-button navigation bar;
+     * a gesture pill keeps sharing the handle's strip as before.
+     */
+    private fun applyNavigationInsets() {
+        val root = binding!!.root
+        ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
+            val nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+            val margin = HomeGridLogic.handleBottomMargin(nav, resources.displayMetrics.density)
+            binding?.homeFragmentDrawerHandle?.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                if (bottomMargin != margin) bottomMargin = margin
+            }
+            insets
+        }
+        ViewCompat.requestApplyInsets(root)
+    }
+
     private fun setupDrawerOverlay() {
         val overlay = binding!!.homeFragmentDrawer
         overlay.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
@@ -176,6 +209,7 @@ class HomeFragment : BaseFragment(), OnLaunchAppListener {
                 AppDrawerOverlay(
                     visible = drawerOpen,
                     state = state,
+                    mode = drawerMode,
                     onQueryChange = drawerViewModel::onQueryChange,
                     onLaunch = { app ->
                         drawerViewModel.recordLaunch(app)
@@ -299,9 +333,11 @@ class HomeFragment : BaseFragment(), OnLaunchAppListener {
         }
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                // No syncWindowBlur() here: chrome emits often and rewriting
+                // window attributes each time made the drawer flicker. The
+                // slider lives in Settings, so onResume picks up its value.
                 iconPreferences.chrome.collect {
                     applyLauncherTheme()
-                    syncWindowBlur()
                 }
             }
         }
@@ -332,6 +368,9 @@ class HomeFragment : BaseFragment(), OnLaunchAppListener {
         super.onResume()
         updateClock()
         applyLauncherTheme()
+        // Re-assert the window blur on every return: home at rest must be 0
+        // even if a close callback was skipped while we were away.
+        syncWindowBlur(force = true)
         wallpaperThemeMonitor.onHostResume()
         adapter.rebindIcons()
         if (!drawerOpen) {
@@ -349,6 +388,7 @@ class HomeFragment : BaseFragment(), OnLaunchAppListener {
 
     override fun onStop() {
         super.onStop()
+        clearWindowBlur()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val wm = context?.getSystemService(Context.WINDOW_SERVICE) as? WindowManager
             wm?.removeCrossWindowBlurEnabledListener(blurEnabledListener)
@@ -443,6 +483,7 @@ class HomeFragment : BaseFragment(), OnLaunchAppListener {
         widgetsPage = null
         cancelCloseDrawer()
         DrawerIme.hide(binding?.homeFragmentDrawer)
+        clearWindowBlur()
         super.onDestroyView()
         _binding = null
     }
@@ -452,6 +493,7 @@ class HomeFragment : BaseFragment(), OnLaunchAppListener {
         val page = widgetsPage ?: return
         val container = binding?.homeFragmentWidgets ?: return
         widgetsOpen = true
+        widgetsMode = latchBackdropMode()
         page.applyTheme(themeController.active(), drawerViewModel.ui.value.backdrop)
         page.setPageVisible(true)
         container.visibility = View.VISIBLE
@@ -735,8 +777,9 @@ class HomeFragment : BaseFragment(), OnLaunchAppListener {
         homePopup = null
         cancelCloseDrawer()
         val overlay = binding?.homeFragmentDrawer ?: return
+        drawerMode = latchBackdropMode()
         overlay.visibility = DrawerWindowLogic.overlayVisibility(true)
-        if (DrawerWindowLogic.shouldHideHomeChrome(true, drawerViewModel.ui.value.backdrop != null)) {
+        if (DrawerWindowLogic.shouldHideHomeChrome(true, drawerMode)) {
             setHomeChromeVisible(false)
         }
         drawerOpen = true
@@ -756,8 +799,14 @@ class HomeFragment : BaseFragment(), OnLaunchAppListener {
         val overlay = binding?.homeFragmentDrawer
         DrawerIme.hide(overlay)
         android.util.Log.i(DrawerIme.TAG, "close overlay")
-        val host = overlay ?: binding?.root ?: return
+        val host = overlay ?: binding?.root
         cancelCloseDrawer()
+        if (host == null) {
+            // No view to post the delayed close on: clear the blur now so it
+            // can never stay stuck on the home screen.
+            syncWindowBlur()
+            return
+        }
         val action = Runnable {
             if (!DrawerWindowLogic.overlayViewVisible(drawerOpen, closeAnimationPending = false)) {
                 overlay?.visibility = DrawerWindowLogic.overlayVisibility(false)
@@ -799,27 +848,53 @@ class HomeFragment : BaseFragment(), OnLaunchAppListener {
         button.postDelayed({ button.isClickable = true }, DrawerMotionLogic.ANIM_MS + 80L)
     }
 
-    private fun syncWindowBlur() {
+    private fun crossWindowBlurEnabled(): Boolean {
         val wm = context?.getSystemService(Context.WINDOW_SERVICE) as? WindowManager
-        val enabled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
             wm?.isCrossWindowBlurEnabled == true
+    }
+
+    /** Pick the one backdrop for this open from what is ready right now. */
+    private fun latchBackdropMode(): DrawerBlurLogic.BackdropMode {
+        val enabled = crossWindowBlurEnabled()
+        drawerViewModel.setCrossWindowBlur(enabled)
+        return DrawerBlurLogic.modeForOpen(
+            sdkInt = Build.VERSION.SDK_INT,
+            crossWindowEnabled = enabled,
+            hasBitmap = drawerViewModel.ui.value.backdrop != null,
+            percent = iconPreferences.drawerBlurPercent
+        )
+    }
+
+    private fun syncWindowBlur(force: Boolean = false) {
+        val enabled = crossWindowBlurEnabled()
         drawerViewModel.setCrossWindowBlur(enabled)
         val window = activity?.window ?: return
-        val percent = if (DrawerWindowLogic.shouldApplyActivityBlur(
-                drawerOpen || widgetsOpen,
-                iconPreferences.drawerBlurPercent,
-                hasBitmapBackdrop = drawerViewModel.ui.value.backdrop != null
-            )
-        ) {
-            iconPreferences.drawerBlurPercent
-        } else {
-            0
-        }
+        val percent = DrawerWindowLogic.windowBlurPercent(
+            drawerOpen = drawerOpen,
+            drawerMode = drawerMode,
+            widgetsOpen = widgetsOpen,
+            widgetsMode = widgetsMode,
+            percent = iconPreferences.drawerBlurPercent
+        )
         DrawerBlurWindow.apply(
             window = window,
             percent = percent,
             density = resources.displayMetrics.density,
             crossWindowEnabled = enabled,
+            sdkInt = Build.VERSION.SDK_INT,
+            force = force
+        )
+    }
+
+    /** Leaving home (or tearing the view down): never leave blur on the window. */
+    private fun clearWindowBlur() {
+        val window = activity?.window ?: return
+        DrawerBlurWindow.apply(
+            window = window,
+            percent = 0,
+            density = resources.displayMetrics.density,
+            crossWindowEnabled = crossWindowBlurEnabled(),
             sdkInt = Build.VERSION.SDK_INT
         )
     }

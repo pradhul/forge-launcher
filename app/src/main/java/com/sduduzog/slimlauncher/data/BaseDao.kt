@@ -22,10 +22,13 @@ interface BaseDao {
     @Update(onConflict = OnConflictStrategy.REPLACE)
     fun update(vararg apps: HomeApp)
 
+    /**
+     * sorting_index is a home grid cell (v41+). Removing an icon leaves its
+     * cell empty; the other icons stay where the user put them.
+     */
     @Transaction
     fun remove(app: HomeApp){
         removeFromTable(app)
-        updateIndices(app.sortingIndex)
     }
 
     @Delete

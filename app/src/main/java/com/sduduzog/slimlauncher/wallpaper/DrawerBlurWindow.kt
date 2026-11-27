@@ -16,12 +16,16 @@ import android.view.WindowManager
 object DrawerBlurWindow {
     const val TAG = "ForgeWallpaper"
 
+    /** Last radius written per window, so repeat calls never relayout the window. */
+    private val applied = java.util.WeakHashMap<Window, Int>()
+
     fun apply(
         window: Window,
         percent: Int,
         density: Float,
         crossWindowEnabled: Boolean,
-        sdkInt: Int = Build.VERSION.SDK_INT
+        sdkInt: Int = Build.VERSION.SDK_INT,
+        force: Boolean = false
     ) {
         val behind = DrawerBlurLogic.blurBehindRadiusPx(
             percent = percent,
@@ -29,12 +33,14 @@ object DrawerBlurWindow {
             crossWindowEnabled = crossWindowEnabled,
             sdkInt = sdkInt
         )
+        if (sdkInt < DrawerBlurLogic.WINDOW_BLUR_SDK) return
+        if (!DrawerBlurLogic.needsWindowUpdate(applied[window], behind, force)) return
         Log.i(
             TAG,
             "activity blur percent=$percent blurBehind=$behind " +
-                "crossWindow=$crossWindowEnabled sdk=$sdkInt"
+                "crossWindow=$crossWindowEnabled sdk=$sdkInt force=$force"
         )
-        if (sdkInt < DrawerBlurLogic.WINDOW_BLUR_SDK) return
+        applied[window] = behind
         applyApi31(window, behind)
     }
 

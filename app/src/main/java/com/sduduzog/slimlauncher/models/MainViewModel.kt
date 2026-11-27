@@ -25,6 +25,7 @@ class MainViewModel @Inject constructor(
 
     fun seedDefaultsIfNeeded() {
         viewModelScope.launch(Dispatchers.IO) {
+            migrateHomeCellsIfNeeded()
             if (prefs.homeDefaultsSeeded) return@launch
             if (repository.countApps() > 0) {
                 prefs.homeDefaultsSeeded = true
@@ -38,15 +39,30 @@ class MainViewModel @Inject constructor(
         }
     }
 
+    /**
+     * v41: sorting_index became a grid cell. Rewrite the old compact order
+     * once so the existing home layout looks the same after the upgrade.
+     */
+    private fun migrateHomeCellsIfNeeded() {
+        if (prefs.homeCellsMigrated) return
+        val current = repository.getAppsSync()
+        if (current.isNotEmpty()) {
+            repository.update(*HomeGridLogic.legacyToCells(current).toTypedArray())
+        }
+        prefs.homeCellsMigrated = true
+    }
+
     fun pin(app: App) {
         viewModelScope.launch(Dispatchers.IO) {
             val already = HomeGridLogic.isOnHome(
                 repository.getAppsSync(), app.packageName, app.activityName, app.userSerial
             )
             if (already) return@launch
-            val count = repository.countApps()
-            if (!HomeGridLogic.canAdd(count)) return@launch
-            repository.add(HomeApp.from(app, count))
+            val current = repository.getAppsSync()
+            if (!HomeGridLogic.canAdd(current.size)) return@launch
+            val cell = HomeGridLogic.firstFreeCell(current)
+            if (cell < 0) return@launch
+            repository.add(HomeApp.from(app, cell))
         }
     }
 

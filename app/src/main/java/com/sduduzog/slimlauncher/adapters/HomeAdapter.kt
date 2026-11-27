@@ -58,11 +58,13 @@ class HomeAdapter(
                 return makeMovementFlags(flags, 0)
             }
 
+            // Icons do not shuffle while the finger moves. The cell under the
+            // dragged icon's centre at release is the drop target (see clearView).
             override fun onMove(
                 recyclerView: RecyclerView,
                 viewHolder: RecyclerView.ViewHolder,
                 target: RecyclerView.ViewHolder
-            ): Boolean = onViewMoved(viewHolder.bindingAdapterPosition, target.bindingAdapterPosition)
+            ): Boolean = false
 
             override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) = Unit
 
@@ -77,8 +79,14 @@ class HomeAdapter(
             }
 
             override fun clearView(recyclerView: RecyclerView, viewHolder: RecyclerView.ViewHolder) {
+                // Read the drop point before super.clearView() resets translation.
+                val from = viewHolder.bindingAdapterPosition
+                val to = dropTarget(recyclerView, viewHolder)
                 super.clearView(recyclerView, viewHolder)
                 viewHolder.itemView.alpha = 1f
+                if (from != RecyclerView.NO_POSITION && to != RecyclerView.NO_POSITION) {
+                    onViewMoved(from, to)
+                }
                 onViewIdle()
             }
         }
@@ -86,6 +94,21 @@ class HomeAdapter(
     }
 
     fun isDragging(): Boolean = dragging
+
+    /** Adapter position of the cell under the dragged view's centre (RecyclerView coordinates). */
+    private fun dropTarget(recyclerView: RecyclerView, dragged: RecyclerView.ViewHolder): Int {
+        val view = dragged.itemView
+        val cx = view.left + view.translationX + view.width / 2f
+        val cy = view.top + view.translationY + view.height / 2f
+        for (i in 0 until recyclerView.childCount) {
+            val child = recyclerView.getChildAt(i)
+            if (child === view) continue
+            if (cx >= child.left && cx < child.right && cy >= child.top && cy < child.bottom) {
+                return recyclerView.getChildAdapterPosition(child)
+            }
+        }
+        return RecyclerView.NO_POSITION
+    }
 
     override fun getItemViewType(position: Int): Int =
         if (slots[position] is HomeSlot.Empty) TYPE_EMPTY else TYPE_APP
@@ -222,12 +245,12 @@ class HomeAdapter(
     }
 
     override fun onViewMoved(oldPosition: Int, newPosition: Int): Boolean {
-        val moved = HomeGridLogic.reorder(slots, oldPosition, newPosition)
+        val moved = HomeGridLogic.moveToCell(slots, oldPosition, newPosition)
         if (moved === slots) return false
         slots.clear()
         slots.addAll(moved)
         draggedItem = true
-        notifyItemMoved(oldPosition, newPosition)
+        notifyDataSetChanged()
         return true
     }
 
@@ -236,7 +259,9 @@ class HomeAdapter(
         dragging = false
         draggedItem = false
         if (moved) {
-            onReorder(HomeGridLogic.withIndices(HomeGridLogic.logicalFromVisual(slots)))
+            val cells = HomeGridLogic.cellsFromVisual(slots)
+            homeApps = cells
+            onReorder(cells)
         }
     }
 

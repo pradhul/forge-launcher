@@ -1,6 +1,7 @@
 package com.sduduzog.slimlauncher.ui.home
 
 import android.view.View
+import com.sduduzog.slimlauncher.wallpaper.DrawerBlurLogic
 import com.sduduzog.slimlauncher.wallpaper.DrawerMotionLogic
 
 /**
@@ -24,19 +25,35 @@ object DrawerWindowLogic {
 
     fun shouldRefreshBackdropOnOpen(): Boolean = false
 
-    fun shouldHideHomeChrome(drawerOpen: Boolean, hasBitmapBackdrop: Boolean = false): Boolean {
-        return drawerOpen && !hasBitmapBackdrop
+    /**
+     * Home icons/clock live in the same window as the drawer. A full-screen
+     * blurred bitmap covers them; window blur and the colour scrim do not, so
+     * hide home chrome for those modes.
+     */
+    fun shouldHideHomeChrome(
+        drawerOpen: Boolean,
+        mode: DrawerBlurLogic.BackdropMode = DrawerBlurLogic.BackdropMode.COLOR_SCRIM
+    ): Boolean {
+        return drawerOpen && mode != DrawerBlurLogic.BackdropMode.BITMAP
     }
 
-    fun shouldApplyActivityBlur(
+    /**
+     * Window blur radius percent for the home activity. Non-zero only while
+     * the drawer (or widgets page) is open *and* its backdrop mode — latched
+     * when it opened — is live window blur. Home at rest is always 0.
+     */
+    fun windowBlurPercent(
         drawerOpen: Boolean,
-        percent: Int,
-        hasBitmapBackdrop: Boolean = false
-    ): Boolean {
-        // A cached wallpaper bitmap is the stable drawer backdrop. Toggling
-        // FLAG_BLUR_BEHIND on open fights that layer and flutters on Pixel.
-        if (hasBitmapBackdrop) return false
-        return drawerOpen && percent > 0
+        drawerMode: DrawerBlurLogic.BackdropMode,
+        widgetsOpen: Boolean,
+        widgetsMode: DrawerBlurLogic.BackdropMode,
+        percent: Int
+    ): Int {
+        val clamped = DrawerBlurLogic.clampPercent(percent)
+        if (clamped <= 0) return 0
+        val live = DrawerBlurLogic.BackdropMode.LIVE_WINDOW
+        val wants = (drawerOpen && drawerMode == live) || (widgetsOpen && widgetsMode == live)
+        return if (wants) clamped else 0
     }
 
     fun overlayViewVisible(drawerOpen: Boolean, closeAnimationPending: Boolean): Boolean {

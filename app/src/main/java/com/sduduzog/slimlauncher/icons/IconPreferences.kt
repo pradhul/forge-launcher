@@ -53,6 +53,12 @@ class IconPreferences(private val prefs: SharedPreferences) {
             prefs.edit { putBoolean(KEY_HOME_DEFAULTS_SEEDED, value) }
         }
 
+    var homeCellsMigrated: Boolean
+        get() = prefs.getBoolean(KEY_HOME_CELLS_MIGRATED, false)
+        set(value) {
+            prefs.edit { putBoolean(KEY_HOME_CELLS_MIGRATED, value) }
+        }
+
     var matchBackgroundToPack: Boolean
         get() = prefs.getBoolean(KEY_MATCH_BACKGROUND, true)
         set(value) {
@@ -242,6 +248,7 @@ class IconPreferences(private val prefs: SharedPreferences) {
         const val KEY_SHOW_ICONS = "key_show_icons"
         const val KEY_APPLIED_PACK_ID = "key_applied_pack_id"
         const val KEY_HOME_DEFAULTS_SEEDED = "key_home_defaults_seeded"
+        const val KEY_HOME_CELLS_MIGRATED = "key_home_cells_migrated_v41"
         const val KEY_MATCH_BACKGROUND = "key_match_background_to_pack"
         const val KEY_THEME_SOURCE = "key_theme_source"
         const val KEY_BING_ENABLED = "key_bing_wallpaper_enabled"

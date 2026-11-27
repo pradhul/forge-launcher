@@ -126,6 +126,34 @@ class DrawerBlurLogicTest {
     }
 
     @Test
+    fun oneBackdropPerOpenAndLiveWindowDrawsNoBitmap() {
+        val live = DrawerBlurLogic.BackdropMode.LIVE_WINDOW
+        val bitmap = DrawerBlurLogic.BackdropMode.BITMAP
+        val scrim = DrawerBlurLogic.BackdropMode.COLOR_SCRIM
+        assertThat(DrawerBlurLogic.shouldDrawBitmapBackdrop(live, hasBitmap = true, percent = 50)).isFalse()
+        assertThat(DrawerBlurLogic.shouldDrawBitmapBackdrop(bitmap, hasBitmap = true, percent = 50)).isTrue()
+        assertThat(DrawerBlurLogic.shouldDrawBitmapBackdrop(bitmap, hasBitmap = false, percent = 50)).isFalse()
+        assertThat(DrawerBlurLogic.modeForOpen(31, true, hasBitmap = true, percent = 50)).isEqualTo(bitmap)
+        assertThat(DrawerBlurLogic.modeForOpen(31, true, hasBitmap = false, percent = 50)).isEqualTo(live)
+        assertThat(DrawerBlurLogic.modeForOpen(30, true, hasBitmap = false, percent = 50)).isEqualTo(scrim)
+        assertThat(DrawerBlurLogic.modeForOpen(31, false, hasBitmap = false, percent = 50)).isEqualTo(scrim)
+        assertThat(DrawerBlurLogic.modeForOpen(31, true, hasBitmap = true, percent = 0)).isEqualTo(scrim)
+        assertThat(DrawerBlurLogic.scrimArgbFor(scrim, 0x123456, 50))
+            .isEqualTo(DrawerBlurLogic.fallbackScrimArgb(0x123456, 50))
+        assertThat(DrawerBlurLogic.scrimArgbFor(live, 0x123456, 50))
+            .isEqualTo(DrawerBlurLogic.tintArgb(0x123456, 50))
+    }
+
+    @Test
+    fun windowIsOnlyTouchedOnARealChange() {
+        assertThat(DrawerBlurLogic.needsWindowUpdate(null, 0)).isTrue()
+        assertThat(DrawerBlurLogic.needsWindowUpdate(0, 0)).isFalse()
+        assertThat(DrawerBlurLogic.needsWindowUpdate(20, 20)).isFalse()
+        assertThat(DrawerBlurLogic.needsWindowUpdate(20, 0)).isTrue()
+        assertThat(DrawerBlurLogic.needsWindowUpdate(0, 0, force = true)).isTrue()
+    }
+
+    @Test
     fun composeDoesNotReblurAPreparedSnapshot() {
         assertThat(DrawerBlurLogic.shouldApplyComposeBlur(hasPreblurredBitmap = true)).isFalse()
         assertThat(DrawerBlurLogic.shouldApplyComposeBlur(hasPreblurredBitmap = false)).isTrue()

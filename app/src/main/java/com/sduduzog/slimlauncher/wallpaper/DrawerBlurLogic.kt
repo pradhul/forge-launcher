@@ -6,10 +6,11 @@ import kotlin.math.roundToInt
 /**
  * Drawer blur without a second window.
  *
- * Paths, in order:
- * 1. FLAG_BLUR_BEHIND on the home activity while the drawer is open
- *    (API 31+, isCrossWindowBlurEnabled). Home chrome is hidden.
- * 2. Cached Bing / Forge-set wallpaper bitmap, BoxBlur / Modifier.blur.
+ * One path per drawer open, latched when it opens ([modeForOpen]):
+ * 1. Cached wallpaper bitmap, pre-blurred with BoxBlur (stable layer).
+ * 2. FLAG_BLUR_BEHIND on the home activity while the drawer is open
+ *    (API 31+, isCrossWindowBlurEnabled) when there is no bitmap. Home
+ *    chrome is hidden. Radius is 0 whenever the drawer is closed.
  * 3. WallpaperColors / dynamic-palette tinted frosted scrim.
  */
 object DrawerBlurLogic {
@@ -98,16 +99,41 @@ object DrawerBlurLogic {
         return BackdropMode.COLOR_SCRIM
     }
 
+    /**
+     * The one backdrop used for a whole drawer open, chosen when it opens and
+     * kept until it closes. A prepared wallpaper bitmap wins (stable, no
+     * window relayout); live window blur only when there is no bitmap.
+     */
+    fun modeForOpen(sdkInt: Int, crossWindowEnabled: Boolean, hasBitmap: Boolean, percent: Int): BackdropMode {
+        if (clampPercent(percent) <= 0) return BackdropMode.COLOR_SCRIM
+        if (hasBitmap) return BackdropMode.BITMAP
+        if (shouldUseWindowBlur(sdkInt, crossWindowEnabled)) return BackdropMode.LIVE_WINDOW
+        return BackdropMode.COLOR_SCRIM
+    }
+
+    /** True when [DrawerBlurWindow] must touch the window: only on a real change. */
+    fun needsWindowUpdate(lastRadius: Int?, nextRadius: Int, force: Boolean = false): Boolean {
+        return force || lastRadius != nextRadius
+    }
+
     fun shouldApplyComposeBlur(hasPreblurredBitmap: Boolean): Boolean {
         return !hasPreblurredBitmap
     }
 
     fun shouldDrawBitmapBackdrop(mode: BackdropMode, hasBitmap: Boolean, percent: Int): Boolean {
         if (!hasBitmap || clampPercent(percent) <= 0) return false
-        // Draw the cached bitmap whenever we have one, even if live window
-        // blur is reported on — isCrossWindowBlurEnabled can be true while
-        // FLAG_BLUR_BEHIND is still a no-op (emulator / battery saver).
-        return mode != BackdropMode.COLOR_SCRIM || hasBitmap
+        // Exactly one blur source per open: live window blur draws no bitmap
+        // on top (that was a double blur), and the colour scrim has none.
+        return mode == BackdropMode.BITMAP
+    }
+
+    /** Scrim over the backdrop: light tint over real blur, stronger frost without it. */
+    fun scrimArgbFor(mode: BackdropMode, seed: Int, blurPercent: Int): Int {
+        return if (mode == BackdropMode.COLOR_SCRIM && clampPercent(blurPercent) > 0) {
+            fallbackScrimArgb(seed, blurPercent)
+        } else {
+            tintArgb(seed, blurPercent)
+        }
     }
 
     /**

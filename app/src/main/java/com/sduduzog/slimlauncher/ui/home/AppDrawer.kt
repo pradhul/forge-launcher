@@ -98,6 +98,7 @@ import com.sduduzog.slimlauncher.wallpaper.DrawerMotionLogic
 fun AppDrawerOverlay(
     visible: Boolean,
     state: AppDrawerUiState,
+    mode: DrawerBlurLogic.BackdropMode = DrawerBlurLogic.BackdropMode.COLOR_SCRIM,
     onQueryChange: (String) -> Unit,
     onLaunch: (App) -> Unit,
     onPin: (App) -> Unit,
@@ -129,21 +130,10 @@ fun AppDrawerOverlay(
     )
     SideEffect { heldBackdrop = bitmap }
     val backdropImage = remember(bitmap) { bitmap?.asImageBitmap() }
-    val mode = remember(state.crossWindowBlur, bitmap != null) {
-        DrawerBlurLogic.backdropMode(
-            sdkInt = android.os.Build.VERSION.SDK_INT,
-            crossWindowEnabled = state.crossWindowBlur,
-            hasBitmap = bitmap != null
-        )
-    }
-    val scrim = remember(bitmap, state.theme.seed, state.drawerBlurPercent) {
-        Color(
-            if (bitmap == null && state.drawerBlurPercent > 0) {
-                DrawerBlurLogic.fallbackScrimArgb(state.theme.seed, state.drawerBlurPercent)
-            } else {
-                DrawerBlurLogic.tintArgb(state.theme.seed, state.drawerBlurPercent)
-            }
-        )
+    // [mode] is latched by the host when the drawer opens; it never flips
+    // mid-animation, so the backdrop layer is never swapped while fading.
+    val scrim = remember(mode, state.theme.seed, state.drawerBlurPercent) {
+        Color(DrawerBlurLogic.scrimArgbFor(mode, state.theme.seed, state.drawerBlurPercent))
     }
     Box(
         modifier = Modifier
