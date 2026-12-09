@@ -71,6 +71,8 @@ class DrawerWindowLogicTest {
         assertThat(DrawerWindowLogic.windowBlurPercent(true, bitmap, false, scrim, 50)).isEqualTo(0)
         assertThat(DrawerWindowLogic.windowBlurPercent(true, scrim, false, scrim, 50)).isEqualTo(0)
         assertThat(DrawerWindowLogic.windowBlurPercent(false, scrim, true, live, 40)).isEqualTo(40)
+        assertThat(DrawerWindowLogic.windowBlurPercent(false, scrim, false, scrim, 40, newsOpen = true, newsMode = live)).isEqualTo(40)
+        assertThat(DrawerWindowLogic.windowBlurPercent(false, scrim, false, scrim, 40, newsOpen = true, newsMode = scrim)).isEqualTo(0)
         assertThat(DrawerWindowLogic.windowBlurPercent(true, live, false, scrim, 150)).isEqualTo(100)
     }
 

@@ -124,6 +124,17 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
+    <FrameLayout
+        android:id="@+id/home_fragment_news"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:elevation="22dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
     <androidx.compose.ui.platform.ComposeView
         android:id="@+id/home_fragment_ring"
         android:layout_width="0dp"

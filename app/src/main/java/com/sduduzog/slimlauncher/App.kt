@@ -8,6 +8,7 @@ import com.sduduzog.slimlauncher.icons.IconPreferences
 import com.sduduzog.slimlauncher.market.MarketKinds
 import com.sduduzog.slimlauncher.market.MarketQuoteScheduler
 import com.sduduzog.slimlauncher.wallpaper.BingWallpaperScheduler
+import com.pradhul.forge.news.NewsEntry
 import com.sduduzog.slimlauncher.widgets.WidgetStore
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
@@ -30,5 +31,6 @@ class App : Application() {
         }
         val marketPlaced = WidgetStore(this).load().any { MarketKinds.isBuiltin(it.kind) }
         MarketQuoteScheduler.sync(this, marketPlaced)
+        NewsEntry.schedule(this)
     }
 }

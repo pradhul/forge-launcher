@@ -63,5 +63,9 @@ class WidgetLayoutLogicTest {
         assertThat(PageSwipeLogic.returnsHome(70f * d, 0f, d, editing = false)).isTrue()
         assertThat(PageSwipeLogic.returnsHome(70f * d, 0f, d, editing = true)).isFalse()
         assertThat(PageSwipeLogic.returnsHome(30f * d, 0f, d, editing = false)).isFalse()
+        assertThat(PageSwipeLogic.opensNews(70f * d, 5f, d)).isTrue()
+        assertThat(PageSwipeLogic.opensNews(-70f * d, 5f, d)).isFalse()
+        assertThat(PageSwipeLogic.returnsHomeFromNews(-70f * d, 0f, d)).isTrue()
+        assertThat(PageSwipeLogic.returnsHomeFromNews(70f * d, 0f, d)).isFalse()
     }
 }

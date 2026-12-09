@@ -47,12 +47,16 @@ object DrawerWindowLogic {
         drawerMode: DrawerBlurLogic.BackdropMode,
         widgetsOpen: Boolean,
         widgetsMode: DrawerBlurLogic.BackdropMode,
-        percent: Int
+        percent: Int,
+        newsOpen: Boolean = false,
+        newsMode: DrawerBlurLogic.BackdropMode = DrawerBlurLogic.BackdropMode.COLOR_SCRIM
     ): Int {
         val clamped = DrawerBlurLogic.clampPercent(percent)
         if (clamped <= 0) return 0
         val live = DrawerBlurLogic.BackdropMode.LIVE_WINDOW
-        val wants = (drawerOpen && drawerMode == live) || (widgetsOpen && widgetsMode == live)
+        val wants = (drawerOpen && drawerMode == live) ||
+            (widgetsOpen && widgetsMode == live) ||
+            (newsOpen && newsMode == live)
         return if (wants) clamped else 0
     }
 

@@ -83,7 +83,15 @@ object PageSwipeLogic {
     fun opensWidgets(dx: Float, dy: Float, density: Float): Boolean =
         -dx > COMMIT_DP * density && isHorizontal(dx, dy)
 
+    /** Home -> news: finger moves right (opposite of widgets). */
+    fun opensNews(dx: Float, dy: Float, density: Float): Boolean =
+        dx > COMMIT_DP * density && isHorizontal(dx, dy)
+
     /** Widgets -> home: finger moves right. */
     fun returnsHome(dx: Float, dy: Float, density: Float, editing: Boolean): Boolean =
         !editing && dx > COMMIT_DP * density && isHorizontal(dx, dy)
+
+    /** News -> home: finger moves left. */
+    fun returnsHomeFromNews(dx: Float, dy: Float, density: Float): Boolean =
+        -dx > COMMIT_DP * density && isHorizontal(dx, dy)
 }

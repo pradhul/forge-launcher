@@ -35,6 +35,7 @@
 
 -keep class com.sduduzog.slimlauncher.** { *; }
 -keep class com.pradhul.forge.habits.** { *; }
+-keep class com.pradhul.forge.news.** { *; }
 -keep class dagger.hilt.** { *; }
 -keep class javax.inject.** { *; }
 -keep class * extends androidx.room.RoomDatabase

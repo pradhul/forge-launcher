@@ -33,6 +33,7 @@ import com.sduduzog.slimlauncher.ui.home.AppPopupState
 import com.sduduzog.slimlauncher.ui.home.AppShortcut
 import com.sduduzog.slimlauncher.ui.home.AppShortcutLogic
 import com.sduduzog.slimlauncher.ui.home.HomeGridLogic
+import com.sduduzog.slimlauncher.news.NewsPage
 import com.sduduzog.slimlauncher.widgets.PageSwipeLogic
 import com.sduduzog.slimlauncher.widgets.WidgetsPage
 import androidx.activity.result.contract.ActivityResultContracts
@@ -99,6 +100,8 @@ class HomeFragment : BaseFragment(), OnLaunchAppListener {
     private var drawerMode by mutableStateOf(DrawerBlurLogic.BackdropMode.COLOR_SCRIM)
     /** Backdrop for the current widgets page open; latched in openWidgets(). */
     private var widgetsMode = DrawerBlurLogic.BackdropMode.COLOR_SCRIM
+    /** Backdrop for the current news page open; latched in openNews(). */
+    private var newsMode = DrawerBlurLogic.BackdropMode.COLOR_SCRIM
     private var homeApps: List<HomeApp> = emptyList()
     private var closeDrawerAction: Runnable? = null
 
@@ -117,6 +120,8 @@ class HomeFragment : BaseFragment(), OnLaunchAppListener {
     private lateinit var receiver: BroadcastReceiver
     private var widgetsPage: WidgetsPage? = null
     private var widgetsOpen = false
+    private var newsPage: NewsPage? = null
+    private var newsOpen = false
     private var homePopup by mutableStateOf<AppPopupState?>(null)
     private val pickWidget = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         widgetsPage?.onPickResult(it.resultCode == android.app.Activity.RESULT_OK, it.data)
@@ -174,6 +179,7 @@ class HomeFragment : BaseFragment(), OnLaunchAppListener {
         binding!!.homeFragmentDrawerHandle.setOnClickListener { openDrawer() }
         setupDrawerOverlay()
         setupWidgets()
+        setupNews()
         setupAppPopup()
         setupGestures()
         observeIconRevision()
@@ -281,12 +287,15 @@ class HomeFragment : BaseFragment(), OnLaunchAppListener {
             }
             MotionEvent.ACTION_MOVE -> {
                 swipeVelocity?.addMovement(event)
-                if (swipeCommitted || drawerOpen || adapter.isDragging() || homePopup != null) return
+                if (swipeCommitted || drawerOpen || widgetsOpen || newsOpen || adapter.isDragging() || homePopup != null) return
                 val dx = event.rawX - swipeDownX
                 val dy = event.rawY - swipeDownY
                 if (PageSwipeLogic.opensWidgets(dx, dy, density)) {
                     swipeCommitted = true
                     openWidgets()
+                } else if (PageSwipeLogic.opensNews(dx, dy, density)) {
+                    swipeCommitted = true
+                    openNews()
                 } else if (DrawerGestureLogic.shouldOpenOnMove(dy, dx, density)) {
                     swipeCommitted = true
                     openDrawer()
@@ -481,6 +490,8 @@ class HomeFragment : BaseFragment(), OnLaunchAppListener {
     override fun onDestroyView() {
         widgetsPage?.destroy()
         widgetsPage = null
+        newsPage?.destroy()
+        newsPage = null
         cancelCloseDrawer()
         DrawerIme.hide(binding?.homeFragmentDrawer)
         clearWindowBlur()
@@ -489,7 +500,7 @@ class HomeFragment : BaseFragment(), OnLaunchAppListener {
     }
 
     private fun openWidgets() {
-        if (widgetsOpen || drawerOpen) return
+        if (widgetsOpen || drawerOpen || newsOpen) return
         val page = widgetsPage ?: return
         val container = binding?.homeFragmentWidgets ?: return
         widgetsOpen = true
@@ -518,6 +529,45 @@ class HomeFragment : BaseFragment(), OnLaunchAppListener {
             .setInterpolator(android.view.animation.AccelerateInterpolator())
             .withEndAction {
                 if (!widgetsOpen) {
+                    container.visibility = View.GONE
+                    setHomeChromeVisible(true)
+                }
+            }.start()
+        syncWindowBlur()
+    }
+
+    private fun setupNews() {
+        val container = binding!!.homeFragmentNews
+        newsPage = NewsPage(requireActivity(), container) { closeNews() }
+    }
+
+    private fun openNews() {
+        if (newsOpen || widgetsOpen || drawerOpen) return
+        val page = newsPage ?: return
+        val container = binding?.homeFragmentNews ?: return
+        newsOpen = true
+        newsMode = latchBackdropMode()
+        page.applyTheme(themeController.active(), drawerViewModel.ui.value.backdrop)
+        container.visibility = View.VISIBLE
+        val w = container.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
+        container.translationX = -w.toFloat()
+        container.animate().translationX(0f)
+            .setDuration(DrawerMotionLogic.ANIM_MS.toLong())
+            .setInterpolator(android.view.animation.DecelerateInterpolator())
+            .start()
+        setHomeChromeVisible(false)
+        syncWindowBlur()
+    }
+
+    private fun closeNews() {
+        if (!newsOpen) return
+        newsOpen = false
+        val container = binding?.homeFragmentNews ?: return
+        container.animate().translationX(-container.width.toFloat())
+            .setDuration(DrawerMotionLogic.ANIM_MS.toLong())
+            .setInterpolator(android.view.animation.AccelerateInterpolator())
+            .withEndAction {
+                if (!newsOpen) {
                     container.visibility = View.GONE
                     setHomeChromeVisible(true)
                 }
@@ -756,6 +806,9 @@ class HomeFragment : BaseFragment(), OnLaunchAppListener {
         if (widgetsOpen) {
             widgetsPage?.applyTheme(theme, drawerViewModel.ui.value.backdrop)
         }
+        if (newsOpen) {
+            newsPage?.applyTheme(theme, drawerViewModel.ui.value.backdrop)
+        }
     }
 
     private fun openIconPacks() {
@@ -774,6 +827,7 @@ class HomeFragment : BaseFragment(), OnLaunchAppListener {
     }
 
     private fun openDrawer() {
+        if (newsOpen || widgetsOpen) return
         homePopup = null
         cancelCloseDrawer()
         val overlay = binding?.homeFragmentDrawer ?: return
@@ -875,7 +929,9 @@ class HomeFragment : BaseFragment(), OnLaunchAppListener {
             drawerMode = drawerMode,
             widgetsOpen = widgetsOpen,
             widgetsMode = widgetsMode,
-            percent = iconPreferences.drawerBlurPercent
+            percent = iconPreferences.drawerBlurPercent,
+            newsOpen = newsOpen,
+            newsMode = newsMode
         )
         DrawerBlurWindow.apply(
             window = window,
@@ -918,6 +974,11 @@ class HomeFragment : BaseFragment(), OnLaunchAppListener {
             else if (widgetsPage?.isEditing == true) widgetsPage?.exitEdit() else closeWidgets()
             return true
         }
+        if (newsOpen) {
+            if (newsPage?.handleBack() == true) return true
+            closeNews()
+            return true
+        }
         if (DrawerMotionLogic.backClosesDrawerOnly(drawerOpen)) {
             closeDrawer()
             return true
@@ -929,6 +990,7 @@ class HomeFragment : BaseFragment(), OnLaunchAppListener {
         homePopup = null
         widgetsPage?.closePicker()
         closeWidgets()
+        closeNews()
         closeDrawer()
     }
 
