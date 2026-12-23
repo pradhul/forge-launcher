@@ -62,6 +62,11 @@
     <string name="google_ai_studio_api_key_url" translatable="false">https://aistudio.google.com/apikey</string>
     <string name="options_fragment_device_settings">Device Settings</string>
     <string name="options_fragment_device_settings_desc">Open Android settings. Long-press for default-home settings.</string>
+    <string name="options_fragment_greyscale">Greyscale</string>
+    <string name="options_fragment_greyscale_on">On. In Settings &gt; System &gt; Gestures &gt; Quick tap, choose Open app and pick Greyscale.</string>
+    <string name="options_fragment_greyscale_off">Off. In Settings &gt; System &gt; Gestures &gt; Quick tap, choose Open app and pick Greyscale.</string>
+    <string name="options_fragment_greyscale_needs_access">Needs access. Allow Do Not Disturb access, then set Quick tap to Open app → Greyscale.</string>
+    <string name="options_fragment_greyscale_unsupported">Needs Android 15 or newer.</string>
     <string name="options_fragment_change_theme">Change Theme</string>
     <string name="options_fragment_choose_time_format">Choose Time Format</string>
     <string name="options_fragment_open_keyboard">Open keyboard when drawer opens</string>

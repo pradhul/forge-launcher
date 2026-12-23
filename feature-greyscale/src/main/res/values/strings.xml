@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="greyscale_label">Greyscale</string>
+    <string name="greyscale_toast_on">Greyscale on</string>
+    <string name="greyscale_toast_off">Greyscale off</string>
+    <string name="greyscale_need_access">Allow Do Not Disturb access so Greyscale can run. It will not silence calls, notifications, or alarms.</string>
+    <string name="greyscale_unsupported">Greyscale needs Android 15 or newer.</string>
+</resources>

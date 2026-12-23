@@ -4,3 +4,4 @@ plugins {
 include(":app")
 include(":feature-habits")
 include(":feature-news")
+include(":feature-greyscale")

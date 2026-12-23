@@ -12,6 +12,8 @@ import android.widget.Switch
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.navigation.Navigation
+import com.pradhul.forge.greyscale.GreyscaleEntry
+import com.pradhul.forge.greyscale.GreyscaleLogic
 import com.sduduzog.slimlauncher.R
 import com.sduduzog.slimlauncher.databinding.OptionsFragmentBinding
 import com.sduduzog.slimlauncher.diag.AboutDebugLog
@@ -53,6 +55,9 @@ class OptionsFragment : BaseFragment() {
             val intent = Intent(Settings.ACTION_HOME_SETTINGS)
             launchActivity(it, intent)
             true
+        }
+        binding!!.optionsFragmentGreyscale.setOnClickListener {
+            GreyscaleEntry.launch(requireContext())
         }
         binding!!.optionsFragmentOpenKeyboard.setOnClickListener {
             iconPreferences.openKeyboardOnDrawer = !iconPreferences.openKeyboardOnDrawer
@@ -110,6 +115,14 @@ class OptionsFragment : BaseFragment() {
             R.string.options_fragment_icon_style_desc,
             getString(styleLabel(style)),
             getString(styleDesc(style))
+        )
+        views.optionsFragmentGreyscaleDesc.text = getString(
+            when (GreyscaleEntry.status(requireContext())) {
+                GreyscaleLogic.Status.On -> R.string.options_fragment_greyscale_on
+                GreyscaleLogic.Status.Off -> R.string.options_fragment_greyscale_off
+                GreyscaleLogic.Status.NeedsAccess -> R.string.options_fragment_greyscale_needs_access
+                GreyscaleLogic.Status.Unsupported -> R.string.options_fragment_greyscale_unsupported
+            }
         )
     }
 

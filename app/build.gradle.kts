@@ -17,7 +17,7 @@ android {
         minSdk = 23
         targetSdk = 36
         versionName = "1.0.0"
-        versionCode = 91
+        versionCode = 92
         vectorDrawables { useSupportLibrary = true }
         ndk {
             abiFilters += ((project.findProperty("forgeAbi") as? String)?.takeIf { it.isNotBlank() }
@@ -105,6 +105,7 @@ dependencies {
     implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.jar"))))
     implementation(project(":feature-habits"))
     implementation(project(":feature-news"))
+    implementation(project(":feature-greyscale"))
 
     // Support Libraries
     implementation("androidx.appcompat:appcompat:1.7.0")
