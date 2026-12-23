@@ -1,6 +1,10 @@
 # Forge Greyscale
 
-Versioned independently of the launcher. Current: **1.0.0** (`BuildConfig.GREYSCALE_VERSION`).
+Versioned independently of the launcher. Current: **1.0.1** (`BuildConfig.GREYSCALE_VERSION`).
+
+## 1.0.1
+
+Quick Tap created no rule and opened the Modes access page every time, even with access already granted. `AutomaticZenRule` now has Forge settings (`MainActivity`) as its configuration activity, which AOSP requires. Failures other than missing access show "Couldn't change greyscale" and do not open that page. Opening the mode from Modes shows settings and does not toggle.
 
 ## 1.0.0
 

@@ -10,9 +10,9 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34])
 class GreyscaleVersionTest {
     @Test
-    fun versionIs100() {
-        assertThat(Greyscale.VERSION).isEqualTo("1.0.0")
-        assertThat(BuildConfig.GREYSCALE_VERSION).isEqualTo("1.0.0")
+    fun versionIs101() {
+        assertThat(Greyscale.VERSION).isEqualTo("1.0.1")
+        assertThat(BuildConfig.GREYSCALE_VERSION).isEqualTo("1.0.1")
         assertThat(Greyscale.MIN_SDK).isEqualTo(35)
     }
 }

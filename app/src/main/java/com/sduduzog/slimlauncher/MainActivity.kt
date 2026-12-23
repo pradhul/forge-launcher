@@ -112,13 +112,32 @@ class MainActivity : AppCompatActivity(),
         homeWatcher.setOnHomePressedListener(this)
         onBackPressedDispatcher.addCallback(this, backPressedCallback)
         maybeStartDebugPack(intent)
+        maybeOpenZenRuleSettings(intent)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         if (maybeStartDebugPack(intent)) return
+        if (maybeOpenZenRuleSettings(intent)) return
         goHome()
+    }
+
+    /**
+     * Modes opens this activity via android.app.action.AUTOMATIC_ZEN_RULE.
+     * Show Forge settings; do not toggle greyscale.
+     */
+    private fun maybeOpenZenRuleSettings(intent: Intent?): Boolean {
+        if (intent?.action != ACTION_AUTOMATIC_ZEN_RULE) return false
+        if (!::navigator.isInitialized) return true
+        if (navigator.currentDestination?.id == R.id.optionsFragment) return true
+        if (navigator.currentDestination?.id != R.id.homeFragment) {
+            navigator.popBackStack(R.id.homeFragment, false)
+        }
+        if (navigator.currentDestination?.id == R.id.homeFragment) {
+            navigator.navigate(R.id.action_homeFragment_to_optionsFragment)
+        }
+        return true
     }
 
     /**
@@ -225,6 +244,7 @@ class MainActivity : AppCompatActivity(),
     }
 
     companion object {
+        const val ACTION_AUTOMATIC_ZEN_RULE = "android.app.action.AUTOMATIC_ZEN_RULE"
         const val EXTRA_GENERATE_PRESET = "forge_generate_preset"
         const val EXTRA_USE_STOCK = "forge_use_stock"
         const val EXTRA_CUSTOM_STYLE = "forge_custom_style"

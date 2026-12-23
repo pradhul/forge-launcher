@@ -9,7 +9,7 @@ android {
     defaultConfig {
         minSdk = 23
         consumerProguardFiles("consumer-rules.pro")
-        buildConfigField("String", "GREYSCALE_VERSION", "\"1.0.0\"")
+        buildConfigField("String", "GREYSCALE_VERSION", "\"1.0.1\"")
     }
     buildFeatures {
         buildConfig = true
@@ -23,6 +23,7 @@ android {
     }
     testOptions {
         unitTests.isReturnDefaultValues = true
+        unitTests.isIncludeAndroidResources = true
     }
     lint {
         abortOnError = false

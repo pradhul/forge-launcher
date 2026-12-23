@@ -10,7 +10,8 @@ object GreyscaleLogic {
         Unsupported,
         NeedsAccess,
         TurnOn,
-        TurnOff
+        TurnOff,
+        Failed
     }
 
     enum class Status {
@@ -56,5 +57,16 @@ object GreyscaleLogic {
             enableRule = !snapshot.ruleExists || !snapshot.ruleEnabled,
             clearSnooze = true
         )
+    }
+
+    /** Access settings only when the platform says policy access is missing. */
+    fun shouldOpenAccessSettings(action: Action): Boolean = action == Action.NeedsAccess
+
+    /**
+     * [Action.NeedsAccess] only if [accessGranted] is false. Any thrown apply
+     * error with access already granted is [Action.Failed], not missing access.
+     */
+    fun resultForApplyFailure(accessGranted: Boolean): Action {
+        return if (accessGranted) Action.Failed else Action.NeedsAccess
     }
 }

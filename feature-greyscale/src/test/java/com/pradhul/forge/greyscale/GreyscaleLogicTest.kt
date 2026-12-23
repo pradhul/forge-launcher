@@ -103,6 +103,24 @@ class GreyscaleLogicTest {
     }
 
     @Test
+    fun thrownExceptionIsFailedNotNeedsAccess() {
+        assertThat(GreyscaleLogic.resultForApplyFailure(accessGranted = true))
+            .isEqualTo(GreyscaleLogic.Action.Failed)
+        assertThat(GreyscaleLogic.shouldOpenAccessSettings(GreyscaleLogic.Action.Failed)).isFalse()
+    }
+
+    @Test
+    fun accessGrantedNeverOpensSettings() {
+        assertThat(GreyscaleLogic.shouldOpenAccessSettings(GreyscaleLogic.Action.TurnOn)).isFalse()
+        assertThat(GreyscaleLogic.shouldOpenAccessSettings(GreyscaleLogic.Action.TurnOff)).isFalse()
+        assertThat(GreyscaleLogic.shouldOpenAccessSettings(GreyscaleLogic.Action.Failed)).isFalse()
+        assertThat(GreyscaleLogic.shouldOpenAccessSettings(GreyscaleLogic.Action.Unsupported)).isFalse()
+        assertThat(GreyscaleLogic.shouldOpenAccessSettings(GreyscaleLogic.Action.NeedsAccess)).isTrue()
+        assertThat(GreyscaleLogic.resultForApplyFailure(accessGranted = false))
+            .isEqualTo(GreyscaleLogic.Action.NeedsAccess)
+    }
+
+    @Test
     fun includeInOwnDrawerKeepsGreyscaleHidesLauncher() {
         val appId = "com.pradhul.forge"
         assertThat(
