@@ -15,6 +15,7 @@ import androidx.core.content.ContextCompat
 import com.sduduzog.slimlauncher.icons.IconPreferences
 import com.sduduzog.slimlauncher.icons.PackThemeExtractor
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -34,6 +35,7 @@ class WallpaperThemeMonitor @Inject constructor(
     private var colorsListener: WallpaperManager.OnColorsChangedListener? = null
     private var wallpaperReceiver: BroadcastReceiver? = null
     private var debounce: Runnable? = null
+    private val homeChromeListeners = CopyOnWriteArrayList<() -> Unit>()
 
     fun start() {
         registerColorsListener()
@@ -53,6 +55,14 @@ class WallpaperThemeMonitor @Inject constructor(
         scheduleApply(force = false, reason = "refresh")
     }
 
+    fun addHomeChromeListener(listener: () -> Unit) {
+        homeChromeListeners.add(listener)
+    }
+
+    fun removeHomeChromeListener(listener: () -> Unit) {
+        homeChromeListeners.remove(listener)
+    }
+
     fun applyNow(onStarted: () -> Unit = {}, onDone: () -> Unit = {}) {
         debounce?.let { mainHandler.removeCallbacks(it) }
         debounce = null
@@ -67,6 +77,7 @@ class WallpaperThemeMonitor @Inject constructor(
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O_MR1) return
         if (colorsListener != null) return
         val listener = WallpaperManager.OnColorsChangedListener { _, _ ->
+            notifyHomeChrome()
             scheduleApply(force = false, reason = "colors")
         }
         colorsListener = listener
@@ -78,6 +89,7 @@ class WallpaperThemeMonitor @Inject constructor(
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
                 if (intent?.action == Intent.ACTION_WALLPAPER_CHANGED) {
+                    notifyHomeChrome()
                     scheduleApply(force = false, reason = "wallpaperChanged")
                 }
             }
@@ -89,6 +101,13 @@ class WallpaperThemeMonitor @Inject constructor(
             IntentFilter(Intent.ACTION_WALLPAPER_CHANGED),
             ContextCompat.RECEIVER_EXPORTED
         )
+    }
+
+    private fun notifyHomeChrome() {
+        snapshotter.invalidate()
+        mainHandler.post {
+            homeChromeListeners.forEach { it() }
+        }
     }
 
     private fun scheduleApply(force: Boolean, reason: String) {

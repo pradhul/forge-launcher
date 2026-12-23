@@ -24,9 +24,7 @@ abstract class BaseFragment : Fragment(), ISubscriber {
         val settings = requireContext().getSharedPreferences(getString(R.string.prefs_settings), AppCompatActivity.MODE_PRIVATE)
         val active = settings.getInt(getString(R.string.prefs_settings_key_theme), 0)
 
-        val window = requireActivity().window
-        WindowCompat.getInsetsController(window, window.decorView)
-            .isAppearanceLightStatusBars = active in setOf(0, 3, 5)
+        applySystemBarAppearance(active)
 
         if (Build.VERSION.SDK_INT in Build.VERSION_CODES.M until Build.VERSION_CODES.VANILLA_ICE_CREAM) {
             val value = TypedValue()
@@ -34,6 +32,12 @@ abstract class BaseFragment : Fragment(), ISubscriber {
             setLegacyStatusBarColor(value.data)
         }
 
+    }
+
+    protected open fun applySystemBarAppearance(legacyThemeId: Int) {
+        val window = requireActivity().window
+        WindowCompat.getInsetsController(window, window.decorView)
+            .isAppearanceLightStatusBars = legacyThemeId in setOf(0, 3, 5)
     }
 
     @Suppress("DEPRECATION")

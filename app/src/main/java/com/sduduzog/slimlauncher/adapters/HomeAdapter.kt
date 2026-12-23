@@ -31,6 +31,11 @@ class HomeAdapter(
     private var homeApps: List<HomeApp> = emptyList()
     private var viewportRows = 0
     private var labelColor: Int? = null
+    private var labelShadowColor: Int = 0
+    private var labelShadowRadius: Float = 0f
+    private var labelShadowDy: Float = 0f
+    private var labelColorsByPosition: List<Int>? = null
+    private var labelPaintsByPosition: List<LabelPaint>? = null
     private var dragging = false
     private var draggedItem = false
     private var dragHelper: ItemTouchHelper? = null
@@ -135,7 +140,7 @@ class HomeAdapter(
         }
         val item = (slot as HomeSlot.App).app
         if (payloads.contains(HomeAppDiff.PAYLOAD_LABEL_COLOR)) {
-            labelColor?.let { holder.mLabelView.setTextColor(it) }
+            applyLabelChrome(holder, position)
         }
         if (payloads.contains(HomeAppDiff.PAYLOAD_ICON)) {
             bindIcon(holder, item)
@@ -152,7 +157,7 @@ class HomeAdapter(
         holder.itemView.visibility = View.VISIBLE
         holder.itemView.isClickable = true
         holder.mLabelView.text = item.appNickname ?: item.appName
-        labelColor?.let { holder.mLabelView.setTextColor(it) }
+        applyLabelChrome(holder, holder.bindingAdapterPosition)
         bindIcon(holder, item)
         holder.itemView.setOnClickListener {
             if (!dragging) listener.onLaunch(item, it)
@@ -231,12 +236,53 @@ class HomeAdapter(
     }
 
     fun setLabelColor(color: Int) {
-        if (labelColor == color) return
+        setLabelChrome(color, 0, 0f, 0f, null)
+    }
+
+    fun setLabelChrome(
+        color: Int,
+        shadowColor: Int,
+        shadowRadius: Float,
+        shadowDy: Float,
+        colorsByPosition: List<Int>?,
+        paintsByPosition: List<LabelPaint>? = null
+    ) {
+        val same = labelColor == color &&
+            labelShadowColor == shadowColor &&
+            labelShadowRadius == shadowRadius &&
+            labelShadowDy == shadowDy &&
+            labelColorsByPosition == colorsByPosition &&
+            labelPaintsByPosition == paintsByPosition
+        if (same) return
         labelColor = color
+        labelShadowColor = shadowColor
+        labelShadowRadius = shadowRadius
+        labelShadowDy = shadowDy
+        labelColorsByPosition = colorsByPosition
+        labelPaintsByPosition = paintsByPosition
         if (itemCount > 0) {
             notifyItemRangeChanged(0, itemCount, HomeAppDiff.PAYLOAD_LABEL_COLOR)
         }
     }
+
+    private fun applyLabelChrome(holder: ViewHolder, position: Int) {
+        val paint = labelPaintsByPosition?.getOrNull(position)
+        if (paint != null) {
+            holder.mLabelView.setTextColor(paint.color)
+            holder.mLabelView.setShadowLayer(paint.radius, 0f, paint.dy, paint.shadowColor)
+            return
+        }
+        val color = labelColorsByPosition?.getOrNull(position) ?: labelColor ?: return
+        holder.mLabelView.setTextColor(color)
+        holder.mLabelView.setShadowLayer(labelShadowRadius, 0f, labelShadowDy, labelShadowColor)
+    }
+
+    data class LabelPaint(
+        val color: Int,
+        val shadowColor: Int,
+        val radius: Float,
+        val dy: Float
+    )
 
     fun rebindIcons() {
         if (itemCount > 0) {

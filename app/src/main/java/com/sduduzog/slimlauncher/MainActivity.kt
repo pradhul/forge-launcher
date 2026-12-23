@@ -84,8 +84,14 @@ class MainActivity : AppCompatActivity(),
         }
         window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
         window.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.isStatusBarContrastEnforced = false
+            window.isNavigationBarContrastEnforced = false
+        }
         binding = MainActivityBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        binding.root.clipToPadding = false
+        binding.root.clipChildren = false
         wallpaperThemeMonitor.start()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
             ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, windowInsets ->

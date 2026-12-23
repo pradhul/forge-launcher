@@ -74,7 +74,7 @@ class DrawerBlurLogicTest {
         store.edit().clear().commit()
         val prefs = IconPreferences(store)
         assertThat(prefs.drawerBlurPercent).isEqualTo(DrawerBlurLogic.DEFAULT_BLUR_PERCENT)
-        assertThat(prefs.homeFadePercent).isEqualTo(100)
+        assertThat(prefs.homeFadePercent).isEqualTo(0)
         prefs.drawerBlurPercent = 80
         prefs.homeFadePercent = 40
         val reloaded = IconPreferences(store)

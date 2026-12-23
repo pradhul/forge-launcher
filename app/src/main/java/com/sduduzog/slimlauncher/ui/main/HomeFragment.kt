@@ -1,6 +1,9 @@
 package com.sduduzog.slimlauncher.ui.main
 
+import android.app.WallpaperColors
+import android.app.WallpaperManager
 import android.content.res.ColorStateList
+import android.graphics.Bitmap
 import android.graphics.drawable.GradientDrawable
 import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
@@ -51,8 +54,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.content.ContextCompat
+import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.GestureDetectorCompat
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
@@ -77,12 +82,18 @@ import com.sduduzog.slimlauncher.ui.icons.ForgeTheme
 import com.sduduzog.slimlauncher.wallpaper.DrawerBlurLogic
 import com.sduduzog.slimlauncher.wallpaper.DrawerBlurWindow
 import com.sduduzog.slimlauncher.wallpaper.DrawerMotionLogic
+import com.sduduzog.slimlauncher.wallpaper.HomeChromeLogic
+import com.sduduzog.slimlauncher.wallpaper.LauncherFadeLogic
+import com.sduduzog.slimlauncher.wallpaper.WallpaperBitmapStore
+import com.sduduzog.slimlauncher.wallpaper.WallpaperSnapshotter
 import com.sduduzog.slimlauncher.wallpaper.WallpaperThemeLogic
 import com.sduduzog.slimlauncher.utils.BaseFragment
 import com.sduduzog.slimlauncher.utils.OnLaunchAppListener
 import com.sduduzog.slimlauncher.data.model.App
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.DateFormat
 import java.util.Date
 import javax.inject.Inject
@@ -116,6 +127,16 @@ class HomeFragment : BaseFragment(), OnLaunchAppListener {
 
     @Inject
     lateinit var wallpaperThemeMonitor: com.sduduzog.slimlauncher.wallpaper.WallpaperThemeMonitor
+
+    @Inject
+    lateinit var wallpaperSnapshotter: WallpaperSnapshotter
+
+    private var statusBarPx = 0
+    private var navBarPx = 0
+    private var chromeSeq = 0
+    private var lastChromePlan: HomeChromeLogic.Plan? = null
+    private var lastChromeKey: String? = null
+    private val homeChromeListener = { requestHomeChrome() }
 
     private lateinit var receiver: BroadcastReceiver
     private var widgetsPage: WidgetsPage? = null
@@ -164,6 +185,7 @@ class HomeFragment : BaseFragment(), OnLaunchAppListener {
             val top = HomeGridLogic.bottomAnchorPadding(content, measuredRow)
             if (v.paddingTop != top) v.post { v.updatePadding(top = top) }
             adapter.setViewportRows(HomeGridLogic.viewportRows(content, measuredRow))
+            requestHomeChrome()
         }
         applyNavigationInsets()
         viewModel.apps.observe(viewLifecycleOwner) { list ->
@@ -172,6 +194,7 @@ class HomeFragment : BaseFragment(), OnLaunchAppListener {
             if (!drawerOpen) {
                 binding!!.homeFragmentEmpty.isVisible = homeApps.isEmpty()
             }
+            requestHomeChrome()
         }
         viewModel.seedDefaultsIfNeeded()
         setEventListeners()
@@ -194,12 +217,19 @@ class HomeFragment : BaseFragment(), OnLaunchAppListener {
      */
     private fun applyNavigationInsets() {
         val root = binding!!.root
+        root.clipToPadding = false
+        root.clipChildren = false
         ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
-            val nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
-            val margin = HomeGridLogic.handleBottomMargin(nav, resources.displayMetrics.density)
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            navBarPx = bars.bottom
+            statusBarPx = bars.top
+            val margin = HomeGridLogic.handleBottomMargin(navBarPx, resources.displayMetrics.density)
             binding?.homeFragmentDrawerHandle?.updateLayoutParams<ViewGroup.MarginLayoutParams> {
                 if (bottomMargin != margin) bottomMargin = margin
             }
+            applyHomeScrims()
             insets
         }
         ViewCompat.requestApplyInsets(root)
@@ -362,6 +392,7 @@ class HomeFragment : BaseFragment(), OnLaunchAppListener {
             )
         }
         widgetsPage?.start()
+        wallpaperThemeMonitor.addHomeChromeListener(homeChromeListener)
         receiver = ClockReceiver()
         ContextCompat.registerReceiver(
             requireContext(),
@@ -403,7 +434,12 @@ class HomeFragment : BaseFragment(), OnLaunchAppListener {
             wm?.removeCrossWindowBlurEnabledListener(blurEnabledListener)
         }
         activity?.unregisterReceiver(receiver)
+        wallpaperThemeMonitor.removeHomeChromeListener(homeChromeListener)
         widgetsPage?.stop()
+    }
+
+    override fun applySystemBarAppearance(legacyThemeId: Int) {
+        lastChromePlan?.let { applyHomeChromePlan(it) }
     }
 
     private fun setEventListeners() {
@@ -787,28 +823,248 @@ class HomeFragment : BaseFragment(), OnLaunchAppListener {
         val theme = themeController.active()
         val root = binding?.homeFragment ?: return
         root.setBackgroundColor(android.graphics.Color.TRANSPARENT)
-        val seed = theme.seed
-        val homeFade = iconPreferences.homeFadePercent
-        binding?.homeFragmentTopScrim?.background = GradientDrawable(
-            GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf(WallpaperThemeLogic.homeClockScrim(seed, homeFade), 0x00000000)
-        )
-        binding?.homeFragmentBottomScrim?.background = GradientDrawable(
-            GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf(0x00000000, WallpaperThemeLogic.homeDockScrim(seed, homeFade))
-        )
-        binding?.homeFragmentTime?.setTextColor(theme.onBackground)
-        binding?.homeFragmentDate?.setTextColor(theme.onBackground)
-        binding?.homeFragmentEmpty?.setTextColor(theme.onBackground)
-        binding?.homeFragmentOverflow?.imageTintList = ColorStateList.valueOf(theme.onBackground)
-        adapter.setLabelColor(theme.onBackground)
-        val accent = ColorStateList.valueOf(theme.accent)
+        applyHomeScrims()
+        val last = lastChromePlan
+        if (last != null) {
+            applyHomeChromePlan(last)
+        } else {
+            binding?.homeFragmentTime?.setTextColor(theme.onBackground)
+            binding?.homeFragmentDate?.setTextColor(theme.onBackground)
+            binding?.homeFragmentEmpty?.setTextColor(theme.onBackground)
+            binding?.homeFragmentOverflow?.imageTintList = ColorStateList.valueOf(theme.onBackground)
+            adapter.setLabelColor(theme.onBackground)
+        }
+        requestHomeChrome()
         if (widgetsOpen) {
             widgetsPage?.applyTheme(theme, drawerViewModel.ui.value.backdrop)
         }
         if (newsOpen) {
             newsPage?.applyTheme(theme, drawerViewModel.ui.value.backdrop)
         }
+    }
+
+    private fun applyHomeScrims() {
+        val views = binding ?: return
+        val seed = themeController.active().seed
+        val homeFade = iconPreferences.homeFadePercent
+        val place = LauncherFadeLogic.scrimPlacement(homeFade, statusBarPx, navBarPx)
+        views.homeFragmentTopScrim.isVisible = place.visible
+        views.homeFragmentBottomScrim.isVisible = place.visible
+        if (!place.visible) {
+            views.homeFragmentTopScrim.background = null
+            views.homeFragmentBottomScrim.background = null
+            views.homeFragmentTopScrim.updateLayoutParams<ConstraintLayout.LayoutParams> {
+                topMargin = 0
+            }
+            views.homeFragmentBottomScrim.updateLayoutParams<ConstraintLayout.LayoutParams> {
+                bottomMargin = 0
+                height = (140 * resources.displayMetrics.density).toInt()
+            }
+            return
+        }
+        views.homeFragmentTopScrim.background = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(WallpaperThemeLogic.homeClockScrim(seed, homeFade), 0x00000000)
+        )
+        views.homeFragmentBottomScrim.background = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(0x00000000, WallpaperThemeLogic.homeDockScrim(seed, homeFade))
+        )
+        views.homeFragmentTopScrim.updateLayoutParams<ConstraintLayout.LayoutParams> {
+            topMargin = -place.topExtendPx
+        }
+        views.homeFragmentBottomScrim.updateLayoutParams<ConstraintLayout.LayoutParams> {
+            bottomMargin = -place.bottomExtendPx
+            height = (140 * resources.displayMetrics.density).toInt() + place.bottomExtendPx
+        }
+    }
+
+    private fun requestHomeChrome() {
+        val views = binding ?: return
+        if (views.root.width <= 0) {
+            views.root.post { requestHomeChrome() }
+            return
+        }
+        val layout = captureChromeLayout() ?: return
+        val override = chromeOverride()
+        val key = HomeChromeLogic.cacheKey(
+            wallpaperIdentity(),
+            HomeChromeLogic.layoutSignature(layout),
+            override?.color
+        )
+        lastChromePlan?.let { cached ->
+            if (key == lastChromeKey) {
+                applySystemBarIcons(cached)
+                return
+            }
+        }
+        val seq = ++chromeSeq
+        lifecycleScope.launch {
+            val plan = withContext(Dispatchers.Default) {
+                val pixels = wallpaperSnapshotter.capture()?.let { bitmapPixels(it) }
+                val hints = readWallpaperHints()
+                HomeChromeLogic.plan(layout, pixels, hints, override)
+            }
+            if (seq != chromeSeq || !isAdded || binding == null) return@launch
+            lastChromeKey = key
+            if (plan == lastChromePlan) {
+                applySystemBarIcons(plan)
+                return@launch
+            }
+            lastChromePlan = plan
+            applyHomeChromePlan(plan)
+        }
+    }
+
+    private fun wallpaperIdentity(): String {
+        val cached = WallpaperBitmapStore.file(requireContext())
+        val bytes = if (cached.isFile) cached.length() else 0L
+        val mtime = if (cached.isFile) cached.lastModified() else 0L
+        val hints = readWallpaperHints()
+        return HomeChromeLogic.wallpaperId(bytes, mtime, hints?.primary, hints?.supportsDarkText)
+    }
+
+    private fun chromeOverride(): HomeChromeLogic.Override? {
+        val settings = requireContext().getSharedPreferences(
+            getString(R.string.prefs_settings),
+            Context.MODE_PRIVATE
+        )
+        val legacy = settings.getInt(getString(R.string.prefs_settings_key_theme), 0)
+        if (!HomeChromeLogic.shouldOverride(iconPreferences.themeSourceId, legacy)) return null
+        return HomeChromeLogic.Override(themeController.active().onBackground)
+    }
+
+    private fun readWallpaperHints(): HomeChromeLogic.WallpaperHints? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O_MR1) return null
+        val colors = runCatching {
+            WallpaperManager.getInstance(requireContext())
+                .getWallpaperColors(WallpaperManager.FLAG_SYSTEM)
+        }.getOrNull() ?: return null
+        val darkText = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            colors.colorHints and WallpaperColors.HINT_SUPPORTS_DARK_TEXT != 0
+        } else {
+            false
+        }
+        return HomeChromeLogic.WallpaperHints(
+            primary = colors.primaryColor.toArgb(),
+            supportsDarkText = darkText
+        )
+    }
+
+    private fun bitmapPixels(bitmap: Bitmap): HomeChromeLogic.WallpaperPixels {
+        val w = bitmap.width.coerceAtLeast(1)
+        val h = bitmap.height.coerceAtLeast(1)
+        val argb = IntArray(w * h)
+        bitmap.getPixels(argb, 0, w, 0, 0, w, h)
+        return HomeChromeLogic.downsample(HomeChromeLogic.WallpaperPixels(argb, w, h))
+    }
+
+    private fun captureChromeLayout(): HomeChromeLogic.Layout? {
+        val views = binding ?: return null
+        val screenW = resources.displayMetrics.widthPixels.coerceAtLeast(1)
+        val screenH = resources.displayMetrics.heightPixels.coerceAtLeast(1)
+        fun area(view: View?): HomeChromeLogic.RectN {
+            if (view == null || view.width <= 0 || view.height <= 0) {
+                return HomeChromeLogic.RectN(0f, 0f, 0f, 0f)
+            }
+            val loc = IntArray(2)
+            view.getLocationOnScreen(loc)
+            return HomeChromeLogic.RectN(
+                left = loc[0] / screenW.toFloat(),
+                top = loc[1] / screenH.toFloat(),
+                right = (loc[0] + view.width) / screenW.toFloat(),
+                bottom = (loc[1] + view.height) / screenH.toFloat()
+            )
+        }
+        val labels = ArrayList<HomeChromeLogic.RectN>()
+        val list = views.homeFragmentList
+        for (i in 0 until list.childCount) {
+            val child = list.getChildAt(i) ?: continue
+            if (child.visibility != View.VISIBLE) continue
+            val name = child.findViewById<TextView>(R.id.home_fragment_list_item_app_name)
+            val rect = area(name ?: child)
+            if (!rect.isEmpty()) labels.add(rect)
+        }
+        val status = HomeChromeLogic.RectN(
+            0f, 0f, 1f, (statusBarPx / screenH.toFloat()).coerceIn(0f, 0.2f)
+        )
+        val navTop = 1f - (navBarPx / screenH.toFloat()).coerceIn(0f, 0.2f)
+        val nav = HomeChromeLogic.RectN(0f, navTop, 1f, 1f)
+        return HomeChromeLogic.Layout(
+            screenWidth = screenW,
+            screenHeight = screenH,
+            statusBar = status,
+            clock = area(views.homeFragmentTime).union(area(views.homeFragmentDate)),
+            menu = area(views.homeFragmentOverflow),
+            labels = labels,
+            pageIndicator = area(views.homeFragmentDrawerHandle),
+            navBar = nav
+        )
+    }
+
+    private fun applyHomeChromePlan(plan: HomeChromeLogic.Plan) {
+        val views = binding ?: return
+        val density = resources.displayMetrics.density
+        applyTextChrome(views.homeFragmentTime, plan.clock, density)
+        applyTextChrome(views.homeFragmentDate, plan.clock, density)
+        applyTextChrome(views.homeFragmentEmpty, plan.clock, density)
+        views.homeFragmentOverflow.imageTintList = ColorStateList.valueOf(plan.menu.color)
+        val handle = views.homeFragmentDrawerHandle.getChildAt(0)
+        handle?.background?.mutate()?.setTint(plan.pageIndicator.color and 0x00FFFFFF or 0x59000000)
+        val radius = HomeChromeLogic.shadowRadiusPx(plan.clock.shadowStrength, density)
+        val dy = HomeChromeLogic.shadowDyPx(density)
+        val perLabel = if (plan.source == HomeChromeLogic.Source.PIXELS) {
+            val mapped = MutableList(adapter.itemCount) {
+                HomeAdapter.LabelPaint(plan.clock.color, plan.clock.shadowColor, radius, dy)
+            }
+            var labelIndex = 0
+            val list = views.homeFragmentList
+            for (i in 0 until list.childCount) {
+                val child = list.getChildAt(i) ?: continue
+                if (child.visibility != View.VISIBLE) continue
+                val pos = list.getChildAdapterPosition(child)
+                if (pos < 0 || pos >= mapped.size) continue
+                val paint = plan.labels.getOrNull(labelIndex) ?: plan.clock
+                mapped[pos] = HomeAdapter.LabelPaint(
+                    paint.color,
+                    paint.shadowColor,
+                    HomeChromeLogic.shadowRadiusPx(paint.shadowStrength, density),
+                    dy
+                )
+                labelIndex++
+            }
+            mapped
+        } else {
+            null
+        }
+        adapter.setLabelChrome(
+            plan.clock.color,
+            plan.clock.shadowColor,
+            radius,
+            dy,
+            colorsByPosition = null,
+            paintsByPosition = perLabel
+        )
+        applySystemBarIcons(plan)
+    }
+
+    private fun applySystemBarIcons(plan: HomeChromeLogic.Plan) {
+        val window = activity?.window ?: return
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = plan.lightSystemBarIcons
+            isAppearanceLightNavigationBars = plan.lightSystemBarIcons
+        }
+    }
+
+    private fun applyTextChrome(view: TextView?, paint: HomeChromeLogic.Paint, density: Float) {
+        if (view == null) return
+        view.setTextColor(paint.color)
+        view.setShadowLayer(
+            HomeChromeLogic.shadowRadiusPx(paint.shadowStrength, density),
+            0f,
+            HomeChromeLogic.shadowDyPx(density),
+            paint.shadowColor
+        )
     }
 
     private fun openIconPacks() {
@@ -992,6 +1248,7 @@ class HomeFragment : BaseFragment(), OnLaunchAppListener {
         closeWidgets()
         closeNews()
         closeDrawer()
+        requestHomeChrome()
     }
 
     inner class ClockReceiver : BroadcastReceiver() {

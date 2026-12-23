@@ -12,9 +12,9 @@ class WallpaperScrimLogicTest {
         assertThat(WallpaperThemeLogic.HOME_DOCK_ALPHA)
             .isLessThan(WallpaperThemeLogic.DRAWER_BOTTOM_ALPHA)
         val seed = 0xFF80C0FF.toInt()
-        assertThat(WallpaperThemeLogic.homeClockScrim(seed) ushr 24)
+        assertThat(WallpaperThemeLogic.homeClockScrim(seed, 100) ushr 24)
             .isEqualTo(WallpaperThemeLogic.HOME_CLOCK_ALPHA)
-        assertThat(WallpaperThemeLogic.homeDockScrim(seed) ushr 24)
+        assertThat(WallpaperThemeLogic.homeDockScrim(seed, 100) ushr 24)
             .isEqualTo(WallpaperThemeLogic.HOME_DOCK_ALPHA)
     }
 

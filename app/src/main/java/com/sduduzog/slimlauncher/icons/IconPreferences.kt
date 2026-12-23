@@ -204,9 +204,15 @@ class IconPreferences(private val prefs: SharedPreferences) {
         }
 
     var homeFadePercent: Int
-        get() = readPercent(KEY_HOME_FADE, LauncherFadeLogic.DEFAULT_HOME_FADE)
+        get() {
+            migrateHomeFadeIfNeeded()
+            return readPercent(KEY_HOME_FADE, LauncherFadeLogic.DEFAULT_HOME_FADE)
+        }
         set(value) {
-            prefs.edit { putInt(KEY_HOME_FADE, LauncherFadeLogic.clampPercent(value)) }
+            prefs.edit {
+                putBoolean(KEY_HOME_FADE_V44, true)
+                putInt(KEY_HOME_FADE, LauncherFadeLogic.clampPercent(value))
+            }
             publishChrome()
         }
 
@@ -227,6 +233,18 @@ class IconPreferences(private val prefs: SharedPreferences) {
 
     fun notifyIconsChanged() {
         _revision.update { it + 1 }
+    }
+
+    private fun migrateHomeFadeIfNeeded() {
+        if (prefs.getBoolean(KEY_HOME_FADE_V44, false)) return
+        val stored = if (prefs.contains(KEY_HOME_FADE)) prefs.getInt(KEY_HOME_FADE, 0) else null
+        val resolved = LauncherFadeLogic.resolveHomeFade(stored, migrated = false)
+        prefs.edit {
+            putBoolean(KEY_HOME_FADE_V44, true)
+            if (resolved.writePercent != null) {
+                putInt(KEY_HOME_FADE, resolved.writePercent)
+            }
+        }
     }
 
     private fun readPercent(key: String, default: Int): Int {
@@ -268,6 +286,7 @@ class IconPreferences(private val prefs: SharedPreferences) {
         const val KEY_WALLPAPER_STYLE_HASH = "key_wallpaper_style_hash"
         const val KEY_LAST_PALETTE = "key_last_applied_palette"
         const val KEY_HOME_FADE = "key_home_fade_percent"
+        const val KEY_HOME_FADE_V44 = "key_home_fade_migrated_v44"
         const val KEY_DRAWER_BLUR = "key_drawer_blur_percent"
         private val UNSET_STRING: String? = String()
         private val UNSET_THEME = PackTheme(
