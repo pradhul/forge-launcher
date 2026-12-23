@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_share_label">Forge</string>
+    <string name="wallpaper_preview_title">Preview wallpaper</string>
+    <string name="wallpaper_close">Close</string>
+    <string name="wallpaper_drag_hint">Drag to position · Pinch to zoom</string>
+    <string name="wallpaper_home">Home</string>
+    <string name="wallpaper_lock">Lock</string>
+    <string name="wallpaper_both">Both</string>
+    <string name="wallpaper_set">Set wallpaper</string>
+    <string name="wallpaper_loading">Getting the picture…</string>
+    <string name="wallpaper_soft">This picture may look soft on this screen.</string>
+    <string name="wallpaper_set_done">Wallpaper set</string>
+</resources>
