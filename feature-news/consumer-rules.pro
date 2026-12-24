@@ -1,0 +1,3 @@
+-keep class com.pradhul.forge.news.** { *; }
+-keep class com.pradhul.forge.news.NewsRefreshWorker { *; }
+-dontwarn org.jsoup.**
