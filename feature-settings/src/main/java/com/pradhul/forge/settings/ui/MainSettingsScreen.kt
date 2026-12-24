@@ -33,6 +33,7 @@ fun MainSettingsScreen(
     onGreyscaleAllowAccess: () -> Unit,
     onAndroidSettings: () -> Unit,
     onDefaultHomeApp: () -> Unit,
+    onAboutForge: () -> Unit,
     onCopyDebugLog: () -> Unit
 ) {
     val colors = state.colors
@@ -135,6 +136,7 @@ fun MainSettingsScreen(
             SettingsRow(
                 colors = colors,
                 title = "About Forge",
+                onClick = onAboutForge,
                 leading = { LeadingIconTile(colors) { InfoGlyph(colors.accent.toCompose()) } },
                 trailing = {
                     Text(

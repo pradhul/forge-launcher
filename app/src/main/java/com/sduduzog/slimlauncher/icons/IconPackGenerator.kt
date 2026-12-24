@@ -2,6 +2,7 @@ package com.sduduzog.slimlauncher.icons
 
 import android.graphics.BitmapFactory
 import android.graphics.drawable.Drawable
+import com.pradhul.forge.settings.SettingsLogic
 import com.sduduzog.slimlauncher.data.model.App
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -153,7 +154,12 @@ class IconPackGenerator @Inject constructor(
             return
         }
         val succeeded = _progress.value.succeeded
-        if (succeeded > 0) {
+        if (SettingsLogic.shouldRecordRestyleTimestamp(
+                applyWhenDone = applyWhenDone,
+                succeeded = succeeded,
+                cancelled = false
+            )
+        ) {
             prefs.iconsRestyledAtMillis = System.currentTimeMillis()
         }
         if (applyWhenDone && succeeded > 0) {

@@ -38,6 +38,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
 
 data class SettingsUi(
@@ -61,6 +63,8 @@ class SettingsViewModel @Inject constructor(
 
     private val resumeTick = MutableStateFlow(0)
     private val homeAppCount = MutableStateFlow(0)
+    private val iconStyleMutex = Mutex()
+    @Volatile private var latestIconStyleId: String? = null
 
     val ui: StateFlow<SettingsUi> = combine(
         prefs.revision,
@@ -135,7 +139,16 @@ class SettingsViewModel @Inject constructor(
 
     fun setIconStyle(styleId: String) {
         val style = IconStyle.fromStorage(styleId)
-        coordinator.setIconStyle(style)
+        prefs.iconStyle = style
+        latestIconStyleId = style.storageValue
+        viewModelScope.launch(Dispatchers.IO) {
+            iconStyleMutex.withLock {
+                if (!SettingsLogic.shouldApplyQueuedStyle(style.storageValue, latestIconStyleId)) {
+                    return@withLock
+                }
+                runCatching { coordinator.setIconStyle(style) }
+            }
+        }
     }
 
     fun restyleIconsNow() {
@@ -211,7 +224,6 @@ class SettingsViewModel @Inject constructor(
                 now
             )
         )
-        val restyleCurrent = progress.currentIndex.coerceAtMost(progress.total)
         val icons = IconsSettingsState(
             colors = colors,
             styleId = styleId,
@@ -219,7 +231,7 @@ class SettingsViewModel @Inject constructor(
             strengthPercent = SettingsLogic.strengthToPercent(prefs.wallpaperStyleStrength),
             restyleStatus = SettingsLogic.restyleStatusLine(prefs.iconsRestyledAtMillis, now),
             restyling = progress.running,
-            restyleCurrent = if (progress.running) restyleCurrent + 1 else restyleCurrent,
+            restyleCurrent = SettingsLogic.restyleCompletedCount(progress.succeeded),
             restyleTotal = progress.total
         )
         return SettingsUi(

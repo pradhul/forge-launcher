@@ -133,27 +133,86 @@ class SettingsLogicTest {
 
     @Test
     fun restyleProgress() {
+        assertThat(SettingsLogic.restyleProgressLabel(0, 64)).isEqualTo("0 of 64")
+        assertThat(SettingsLogic.restyleCompletedCount(0)).isEqualTo(0)
+        assertThat(SettingsLogic.restyleCompletedCount(27)).isEqualTo(27)
         assertThat(SettingsLogic.restyleProgressLabel(27, 64)).isEqualTo("27 of 64")
+        assertThat(SettingsLogic.restyleProgressFraction(0, 64)).isEqualTo(0f)
         assertThat(SettingsLogic.restyleProgressFraction(27, 64)).isWithin(0.001f).of(27f / 64f)
         assertThat(SettingsLogic.restyleProgressFraction(0, 0)).isEqualTo(0f)
     }
 
     @Test
-    fun dependentRowsStayUsableWhenIndependent() {
+    fun bingChildrenStayUsableWhenDailyBingIsOff() {
         assertThat(
             SettingsLogic.bingChildEnabled(false, SettingsLogic.BING_REFRESH_INDEPENDENT)
         ).isTrue()
         assertThat(
             SettingsLogic.bingChildEnabled(false, SettingsLogic.BING_WIFI_INDEPENDENT)
         ).isTrue()
-        assertThat(
-            SettingsLogic.styledChildEnabled(false, SettingsLogic.STYLE_STRENGTH_INDEPENDENT)
-        ).isTrue()
-        assertThat(
-            SettingsLogic.styledChildEnabled(false, SettingsLogic.RESTYLE_INDEPENDENT)
-        ).isTrue()
         assertThat(SettingsLogic.bingChildEnabled(false, false)).isFalse()
-        assertThat(SettingsLogic.styledChildEnabled(false, false)).isFalse()
+    }
+
+    @Test
+    fun restyleAndStrengthDisabledWhenStylingDoesNotApply() {
+        assertThat(SettingsLogic.iconStylingApplies(false, "themed")).isFalse()
+        assertThat(SettingsLogic.iconStylingApplies(true, "original")).isFalse()
+        assertThat(SettingsLogic.iconStylingApplies(true, "themed")).isTrue()
+        assertThat(SettingsLogic.strengthRowEnabled(false, "tinted")).isFalse()
+        assertThat(SettingsLogic.strengthRowEnabled(true, "original")).isFalse()
+        assertThat(SettingsLogic.strengthRowEnabled(true, "artistic")).isTrue()
+        assertThat(SettingsLogic.restyleRowEnabled(false, "themed")).isFalse()
+        assertThat(SettingsLogic.restyleRowEnabled(true, "original")).isFalse()
+        assertThat(SettingsLogic.restyleRowEnabled(true, "themed")).isTrue()
+        assertThat(SettingsLogic.restyleDisabledReason(false, "themed"))
+            .isEqualTo("Turn on Wallpaper-styled icons first")
+        assertThat(SettingsLogic.restyleDisabledReason(false, "original"))
+            .isEqualTo("Turn on Wallpaper-styled icons first")
+        assertThat(SettingsLogic.restyleDisabledReason(true, "original"))
+            .isEqualTo("Not available with Original icons")
+        assertThat(SettingsLogic.restyleDisabledReason(true, "themed")).isNull()
+        assertThat(
+            SettingsLogic.restyleStatusText(false, "themed", 99L, 100L)
+        ).isEqualTo("Turn on Wallpaper-styled icons first")
+    }
+
+    @Test
+    fun restyleTimestampOnlyAfterCompletedWallpaperRestyle() {
+        assertThat(
+            SettingsLogic.shouldRecordRestyleTimestamp(
+                applyWhenDone = true,
+                succeeded = 12,
+                cancelled = false
+            )
+        ).isTrue()
+        assertThat(
+            SettingsLogic.shouldRecordRestyleTimestamp(
+                applyWhenDone = false,
+                succeeded = 12,
+                cancelled = false
+            )
+        ).isFalse()
+        assertThat(
+            SettingsLogic.shouldRecordRestyleTimestamp(
+                applyWhenDone = true,
+                succeeded = 0,
+                cancelled = false
+            )
+        ).isFalse()
+        assertThat(
+            SettingsLogic.shouldRecordRestyleTimestamp(
+                applyWhenDone = true,
+                succeeded = 12,
+                cancelled = true
+            )
+        ).isFalse()
+    }
+
+    @Test
+    fun lastQueuedIconStyleWins() {
+        assertThat(SettingsLogic.shouldApplyQueuedStyle("themed", "themed")).isTrue()
+        assertThat(SettingsLogic.shouldApplyQueuedStyle("themed", "original")).isFalse()
+        assertThat(SettingsLogic.shouldApplyQueuedStyle("tinted", null)).isFalse()
     }
 
     @Test

@@ -10,7 +10,7 @@ android {
     defaultConfig {
         minSdk = 23
         consumerProguardFiles("consumer-rules.pro")
-        buildConfigField("String", "SETTINGS_VERSION", "\"1.0.0\"")
+        buildConfigField("String", "SETTINGS_VERSION", "\"1.0.1\"")
     }
     buildFeatures {
         compose = true

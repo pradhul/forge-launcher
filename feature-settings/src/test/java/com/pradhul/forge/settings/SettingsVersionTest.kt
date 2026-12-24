@@ -10,8 +10,8 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34])
 class SettingsVersionTest {
     @Test
-    fun versionIs100() {
-        assertThat(Settings.VERSION).isEqualTo("1.0.0")
-        assertThat(BuildConfig.SETTINGS_VERSION).isEqualTo("1.0.0")
+    fun versionIs101() {
+        assertThat(Settings.VERSION).isEqualTo("1.0.1")
+        assertThat(BuildConfig.SETTINGS_VERSION).isEqualTo("1.0.1")
     }
 }

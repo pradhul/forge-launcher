@@ -18,6 +18,7 @@ import com.pradhul.forge.settings.ui.IconsSettingsScreen
 import com.pradhul.forge.settings.ui.MainSettingsScreen
 import com.pradhul.forge.settings.ui.WallpaperSettingsScreen
 import com.sduduzog.slimlauncher.R
+import com.sduduzog.slimlauncher.diag.AboutDebugLog
 import com.sduduzog.slimlauncher.diag.DebugLogStore
 import com.sduduzog.slimlauncher.utils.BaseFragment
 import dagger.hilt.android.AndroidEntryPoint
@@ -76,6 +77,7 @@ class SettingsFragment : BaseFragment() {
                     onDefaultHomeApp = {
                         launchActivity(view, viewModel.defaultHomeIntent())
                     },
+                    onAboutForge = { AboutDebugLog.show(this) },
                     onCopyDebugLog = {
                         DebugLogStore.copyAndShare(requireContext())
                         Toast.makeText(

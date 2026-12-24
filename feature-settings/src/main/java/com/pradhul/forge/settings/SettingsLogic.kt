@@ -28,12 +28,9 @@ object SettingsLogic {
     const val BING_WIFI_INDEPENDENT = true
     const val BING_REFRESH_INDEPENDENT = true
 
-    /**
-     * Style strength still stores the pref when styling is off. Restyle still
-     * calls apply-theme-now, which works independently of the styled-icons switch.
-     */
-    const val STYLE_STRENGTH_INDEPENDENT = true
-    const val RESTYLE_INDEPENDENT = true
+    const val STYLE_ORIGINAL = "original"
+    const val RESTYLE_NEEDS_STYLED = "Turn on Wallpaper-styled icons first"
+    const val RESTYLE_ORIGINAL_UNAVAILABLE = "Not available with Original icons"
 
     fun clampPercent(value: Int): Int = value.coerceIn(0, 100)
 
@@ -68,8 +65,47 @@ object SettingsLogic {
     fun bingChildEnabled(bingEnabled: Boolean, independent: Boolean): Boolean =
         independent || bingEnabled
 
-    fun styledChildEnabled(styledOn: Boolean, independent: Boolean): Boolean =
-        independent || styledOn
+    /**
+     * applyTheme returns before using strength or starting a restyle when
+     * wallpaper-styled icons are off or the style is Original. Original
+     * rendering also ignores strength.
+     */
+    fun iconStylingApplies(styledOn: Boolean, styleId: String): Boolean =
+        styledOn && resolveIconStyleId(styleId) != STYLE_ORIGINAL
+
+    fun strengthRowEnabled(styledOn: Boolean, styleId: String): Boolean =
+        iconStylingApplies(styledOn, styleId)
+
+    fun restyleRowEnabled(styledOn: Boolean, styleId: String): Boolean =
+        iconStylingApplies(styledOn, styleId)
+
+    fun restyleDisabledReason(styledOn: Boolean, styleId: String): String? {
+        if (!styledOn) return RESTYLE_NEEDS_STYLED
+        if (resolveIconStyleId(styleId) == STYLE_ORIGINAL) return RESTYLE_ORIGINAL_UNAVAILABLE
+        return null
+    }
+
+    fun restyleStatusText(
+        styledOn: Boolean,
+        styleId: String,
+        restyledAtMillis: Long,
+        nowMillis: Long,
+        timeZone: TimeZone = TimeZone.getDefault()
+    ): String? {
+        restyleDisabledReason(styledOn, styleId)?.let { return it }
+        return restyleStatusLine(restyledAtMillis, nowMillis, timeZone)
+    }
+
+    fun restyleCompletedCount(succeeded: Int): Int = succeeded.coerceAtLeast(0)
+
+    fun shouldRecordRestyleTimestamp(
+        applyWhenDone: Boolean,
+        succeeded: Int,
+        cancelled: Boolean
+    ): Boolean = applyWhenDone && succeeded > 0 && !cancelled
+
+    fun shouldApplyQueuedStyle(submittedId: String, latestId: String?): Boolean =
+        latestId != null && submittedId == latestId
 
     fun iconStyleOptions(): List<IconStyleOption> = ICON_STYLES
 

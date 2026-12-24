@@ -51,14 +51,8 @@ fun IconsSettingsScreen(
     onCancelRestyle: () -> Unit
 ) {
     val colors = state.colors
-    val strengthEnabled = SettingsLogic.styledChildEnabled(
-        state.styledIcons,
-        SettingsLogic.STYLE_STRENGTH_INDEPENDENT
-    )
-    val restyleEnabled = SettingsLogic.styledChildEnabled(
-        state.styledIcons,
-        SettingsLogic.RESTYLE_INDEPENDENT
-    )
+    val strengthEnabled = SettingsLogic.strengthRowEnabled(state.styledIcons, state.styleId)
+    val restyleEnabled = SettingsLogic.restyleRowEnabled(state.styledIcons, state.styleId)
     SettingsScaffold(title = "Icons", colors = colors, onBack = onBack) {
         Text(
             "ICON STYLE",
@@ -104,7 +98,11 @@ fun IconsSettingsScreen(
                     StatusActionRow(
                         colors = colors,
                         title = "Restyle icons now",
-                        status = state.restyleStatus,
+                        status = if (!restyleEnabled) {
+                            SettingsLogic.restyleDisabledReason(state.styledIcons, state.styleId)
+                        } else {
+                            state.restyleStatus
+                        },
                         isError = false,
                         enabled = restyleEnabled,
                         icon = { SparkleGlyph(colors.accent.toCompose()) },
