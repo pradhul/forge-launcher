@@ -1,6 +1,10 @@
 # Forge News
 
-Versioned independently of the launcher. Current: **1.0.0** (`BuildConfig.NEWS_VERSION`).
+Versioned independently of the launcher. Current: **1.0.1** (`BuildConfig.NEWS_VERSION`).
+
+## 1.0.1
+
+Export `NewsEntry.SettingsPage` so launcher settings can open Sources & topics without the full News app.
 
 ## 1.0.0
 

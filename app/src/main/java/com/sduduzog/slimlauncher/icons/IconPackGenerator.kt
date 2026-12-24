@@ -153,6 +153,9 @@ class IconPackGenerator @Inject constructor(
             return
         }
         val succeeded = _progress.value.succeeded
+        if (succeeded > 0) {
+            prefs.iconsRestyledAtMillis = System.currentTimeMillis()
+        }
         if (applyWhenDone && succeeded > 0) {
             prefs.applyPack(pack.id)
         }

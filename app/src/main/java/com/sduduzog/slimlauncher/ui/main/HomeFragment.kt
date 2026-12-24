@@ -29,6 +29,8 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import com.sduduzog.slimlauncher.diag.AboutDebugLog
+import com.sduduzog.slimlauncher.ui.settings.ForgeOverflowMenu
+import com.sduduzog.slimlauncher.ui.settings.OverflowTarget
 import com.sduduzog.slimlauncher.ui.home.AppPopupAction
 import com.sduduzog.slimlauncher.ui.home.AppPopupLogic
 import com.sduduzog.slimlauncher.ui.home.AppPopupOverlay
@@ -767,41 +769,22 @@ class HomeFragment : BaseFragment(), OnLaunchAppListener {
             true
         )
         popup.elevation = 12f
-        val items = listOf(
-            OverflowItem(
-                MENU_APPLY_THEME,
-                R.string.menu_apply_theme,
-                R.string.menu_apply_theme_desc
-            ),
-            OverflowItem(MENU_ICON_PACKS, R.string.menu_icon_packs, R.string.menu_icon_packs_desc),
-            OverflowItem(
-                MENU_WALLPAPER,
-                R.string.menu_wallpaper_theme,
-                R.string.menu_wallpaper_theme_desc
-            ),
-            OverflowItem(
-                MENU_SETTINGS,
-                R.string.menu_launcher_settings,
-                R.string.menu_launcher_settings_desc
-            ),
-            OverflowItem(MENU_ABOUT, R.string.menu_about, R.string.menu_about_desc)
-        )
-        items.forEach { item ->
+        ForgeOverflowMenu.entries().forEach { item ->
             val row = layoutInflater.inflate(R.layout.overflow_menu_item, list, false)
             val title = row.findViewById<TextView>(R.id.overflow_item_title)
             val description = row.findViewById<TextView>(R.id.overflow_item_description)
-            title.text = getString(item.title)
-            description.text = getString(item.description)
+            title.text = getString(item.titleRes)
+            description.text = getString(item.descriptionRes)
             title.setTextColor(theme.onBackground)
             description.setTextColor((theme.onBackground and 0x00FFFFFF) or 0xB3000000.toInt())
             row.setOnClickListener {
                 popup.dismiss()
-                when (item.id) {
-                    MENU_APPLY_THEME -> applyThemeFromWallpaper()
-                    MENU_ICON_PACKS -> openIconPacks()
-                    MENU_WALLPAPER -> openWallpaper()
-                    MENU_SETTINGS -> openSettings()
-                    MENU_ABOUT -> AboutDebugLog.show(this)
+                when (item.target) {
+                    OverflowTarget.ApplyThemeNow -> applyThemeFromWallpaper()
+                    OverflowTarget.IconsScreen -> openIcons()
+                    OverflowTarget.WallpaperScreen -> openWallpaper()
+                    OverflowTarget.MainSettings -> openSettings()
+                    OverflowTarget.AboutDialog -> AboutDebugLog.show(this)
                 }
             }
             list.addView(row)
@@ -1067,19 +1050,19 @@ class HomeFragment : BaseFragment(), OnLaunchAppListener {
         )
     }
 
-    private fun openIconPacks() {
+    private fun openIcons() {
         Navigation.findNavController(binding!!.root)
-            .navigate(R.id.action_homeFragment_to_iconPacksFragment)
+            .navigate(R.id.action_homeFragment_to_iconsSettingsFragment)
     }
 
     private fun openWallpaper() {
         Navigation.findNavController(binding!!.root)
-            .navigate(R.id.action_homeFragment_to_wallpaperThemeFragment)
+            .navigate(R.id.action_homeFragment_to_wallpaperSettingsFragment)
     }
 
     private fun openSettings() {
         Navigation.findNavController(binding!!.root)
-            .navigate(R.id.action_homeFragment_to_optionsFragment)
+            .navigate(R.id.action_homeFragment_to_settingsFragment)
     }
 
     private fun openDrawer() {
@@ -1257,13 +1240,4 @@ class HomeFragment : BaseFragment(), OnLaunchAppListener {
         }
     }
 
-    private data class OverflowItem(val id: Int, val title: Int, val description: Int)
-
-    companion object {
-        private const val MENU_APPLY_THEME = 0
-        private const val MENU_ICON_PACKS = 1
-        private const val MENU_WALLPAPER = 2
-        private const val MENU_SETTINGS = 3
-        private const val MENU_ABOUT = 4
-    }
 }

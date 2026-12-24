@@ -130,12 +130,12 @@ class MainActivity : AppCompatActivity(),
     private fun maybeOpenZenRuleSettings(intent: Intent?): Boolean {
         if (intent?.action != ACTION_AUTOMATIC_ZEN_RULE) return false
         if (!::navigator.isInitialized) return true
-        if (navigator.currentDestination?.id == R.id.optionsFragment) return true
+        if (navigator.currentDestination?.id == R.id.settingsFragment) return true
         if (navigator.currentDestination?.id != R.id.homeFragment) {
             navigator.popBackStack(R.id.homeFragment, false)
         }
         if (navigator.currentDestination?.id == R.id.homeFragment) {
-            navigator.navigate(R.id.action_homeFragment_to_optionsFragment)
+            navigator.navigate(R.id.action_homeFragment_to_settingsFragment)
         }
         return true
     }

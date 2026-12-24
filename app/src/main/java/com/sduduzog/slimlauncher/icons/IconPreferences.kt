@@ -150,6 +150,18 @@ class IconPreferences(private val prefs: SharedPreferences) {
             prefs.edit { putString(KEY_BING_ERROR, value) }
         }
 
+    var bingUpdatedAtMillis: Long
+        get() = prefs.getLong(KEY_BING_UPDATED_AT, 0L)
+        set(value) {
+            prefs.edit { putLong(KEY_BING_UPDATED_AT, value) }
+        }
+
+    var iconsRestyledAtMillis: Long
+        get() = prefs.getLong(KEY_ICONS_RESTYLED_AT, 0L)
+        set(value) {
+            prefs.edit { putLong(KEY_ICONS_RESTYLED_AT, value) }
+        }
+
     var openKeyboardOnDrawer: Boolean
         get() {
             openKeyboardCache?.let { return it }
@@ -278,6 +290,8 @@ class IconPreferences(private val prefs: SharedPreferences) {
         const val KEY_BING_COPYRIGHT = "key_bing_copyright"
         const val KEY_BING_STARTDATE = "key_bing_startdate"
         const val KEY_BING_ERROR = "key_bing_last_error"
+        const val KEY_BING_UPDATED_AT = "key_bing_updated_at"
+        const val KEY_ICONS_RESTYLED_AT = "key_icons_restyled_at"
         const val KEY_OPEN_KEYBOARD = "key_open_keyboard_on_drawer"
         const val KEY_WALLPAPER_STYLED_ICONS = "key_wallpaper_styled_icons"
         const val KEY_ICON_STYLE = "key_icon_style"

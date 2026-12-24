@@ -61,7 +61,7 @@ import com.pradhul.forge.news.NewsSource
 import kotlinx.coroutines.launch
 
 @Composable
-internal fun NewsSettingsScreen(
+fun NewsSettingsScreen(
     palette: NewsPalette,
     settings: NewsSettings,
     repo: NewsRepository,

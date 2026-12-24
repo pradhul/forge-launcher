@@ -11,47 +11,56 @@
         android:label="home_fragment"
         tools:layout="@layout/home_fragment">
         <action
-            android:id="@+id/action_homeFragment_to_optionsFragment"
-            app:destination="@id/optionsFragment"
+            android:id="@+id/action_homeFragment_to_settingsFragment"
+            app:destination="@id/settingsFragment"
             app:enterAnim="@anim/forge_slide_up"
             app:exitAnim="@anim/forge_fade_out"
             app:popEnterAnim="@anim/forge_fade_in"
             app:popExitAnim="@anim/forge_slide_down" />
         <action
-            android:id="@+id/action_homeFragment_to_iconPacksFragment"
-            app:destination="@id/iconPacksFragment"
+            android:id="@+id/action_homeFragment_to_iconsSettingsFragment"
+            app:destination="@id/iconsSettingsFragment"
             app:enterAnim="@anim/forge_slide_up"
             app:exitAnim="@anim/forge_fade_out"
             app:popEnterAnim="@anim/forge_fade_in"
             app:popExitAnim="@anim/forge_slide_down" />
         <action
-            android:id="@+id/action_homeFragment_to_wallpaperThemeFragment"
-            app:destination="@id/wallpaperThemeFragment"
+            android:id="@+id/action_homeFragment_to_wallpaperSettingsFragment"
+            app:destination="@id/wallpaperSettingsFragment"
             app:enterAnim="@anim/forge_slide_up"
             app:exitAnim="@anim/forge_fade_out"
             app:popEnterAnim="@anim/forge_fade_in"
             app:popExitAnim="@anim/forge_slide_down" />
     </fragment>
     <fragment
-        android:id="@+id/optionsFragment"
-        android:name="com.sduduzog.slimlauncher.ui.options.OptionsFragment"
-        android:label="options_fragment"
-        tools:layout="@layout/options_fragment">
+        android:id="@+id/settingsFragment"
+        android:name="com.sduduzog.slimlauncher.ui.settings.SettingsFragment"
+        android:label="settings_fragment">
         <action
-            android:id="@+id/action_optionsFragment_to_customiseAppsFragment"
+            android:id="@+id/action_settingsFragment_to_customiseAppsFragment"
             app:destination="@id/customiseAppsFragment" />
         <action
-            android:id="@+id/action_optionsFragment_to_iconPacksFragment"
-            app:destination="@id/iconPacksFragment" />
+            android:id="@+id/action_settingsFragment_to_wallpaperSettingsFragment"
+            app:destination="@id/wallpaperSettingsFragment" />
+        <action
+            android:id="@+id/action_settingsFragment_to_iconsSettingsFragment"
+            app:destination="@id/iconsSettingsFragment" />
+        <action
+            android:id="@+id/action_settingsFragment_to_newsSettingsFragment"
+            app:destination="@id/newsSettingsFragment" />
     </fragment>
     <fragment
-        android:id="@+id/iconPacksFragment"
-        android:name="com.sduduzog.slimlauncher.ui.icons.IconPacksFragment"
-        android:label="icon_packs_fragment" />
+        android:id="@+id/wallpaperSettingsFragment"
+        android:name="com.sduduzog.slimlauncher.ui.settings.WallpaperSettingsFragment"
+        android:label="wallpaper_settings_fragment" />
     <fragment
-        android:id="@+id/wallpaperThemeFragment"
-        android:name="com.sduduzog.slimlauncher.ui.wallpaper.WallpaperThemeFragment"
-        android:label="wallpaper_theme_fragment" />
+        android:id="@+id/iconsSettingsFragment"
+        android:name="com.sduduzog.slimlauncher.ui.settings.IconsSettingsFragment"
+        android:label="icons_settings_fragment" />
+    <fragment
+        android:id="@+id/newsSettingsFragment"
+        android:name="com.sduduzog.slimlauncher.ui.settings.NewsSettingsFragment"
+        android:label="news_settings_fragment" />
     <fragment
         android:id="@+id/customiseAppsFragment"
         android:name="com.sduduzog.slimlauncher.ui.options.CustomiseAppsFragment"

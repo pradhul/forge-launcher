@@ -37,6 +37,7 @@ class BingWallpaperWorker(
             prefs.bingCopyright = image.copyright
             prefs.bingStartdate = image.startdate
             prefs.bingLastError = ""
+            prefs.bingUpdatedAtMillis = System.currentTimeMillis()
             entry.wallpaperPackCoordinator().onWallpaperUpdated(bitmap)
             Result.success()
         } catch (error: Exception) {
